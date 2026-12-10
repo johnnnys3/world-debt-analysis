@@ -1,0 +1,7 @@
+# This folder doubles as a Python venv: ignore only the venv parts, keep the project files
+bin/
+lib/
+include/
+share/
+etc/
+pyvenv.cfg
