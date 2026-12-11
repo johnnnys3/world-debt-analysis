@@ -225,7 +225,7 @@ def page_specs():
     pages.append(('why', 'Why countries fall behind', [
         header('Why countries fall behind: expensive debt eats export earnings, then savings run out',
                'How to read the top row: countries are sorted into groups, named under each bar. The bar height is the typical '
-               'country in that group (Steps 1–3: 2016–2025 averages; Step 4: all years 2000–2025). Read Steps 1 to 4 left to right. The bottom row shows who is behind now.'),
+               'country in that group (2016–2025 averages). Step 4 lists each country that started missing payments in 2016–2024, with its savings the year before. Read Steps 1 to 4 left to right; the bottom row shows who is behind now.'),
         kpi('Cash before falling behind (% of debt)', k[0], 'Savings vs debt, year before missing payments (%)'),
         kpi('Cash when paying normally (% of debt)', k[1], 'Savings vs debt, countries paying on time (%)'),
         kpi('Countries that started missing payments (2016–24)', k[2], 'Countries that started missing payments, 2016–24'),
@@ -236,11 +236,13 @@ def page_specs():
              'Countries grouped by interest rate on their new loans', 'Export earnings spent on debt payments (%)', True),
         step('Savings by debt level', g[2], 'Step 3: countries with more debt have less savings to cover it',
              'Countries grouped by debt size (debt as % of their economy)', 'Savings as % of debt', False),
-        {'type': 'clusteredColumnChart', 'pos': g[3],
-         'title': 'Step 4: countries that fell behind had little savings left the year before (2000–2025)',
-         'roles': {'Category': [('col', 'Before falling behind', 'Group', 'Countries that started missing payments vs the rest')],
-                   'Y': [('sum', 'Before falling behind', 'Typical value', 'Savings as % of debt')]},
-         'where': {('Before falling behind', 'Sign'): ['Cash saved (% of debt)']}},
+        chart('Step 4 savings before falling behind', type='barChart', pos=g[3],
+              title='Step 4: savings each country had left the year before it started missing payments (% of its debt). '
+                    '10 of 12 had less than a typical country paying on time',
+              roles={'Category': [('col', 'Charts', 'Label', 'Country (year it fell behind)')],
+                     'Y': [('sum', 'Charts', 'Value', 'Savings as % of debt')],
+                     'Series': [('col', 'Charts', 'Part', 'Group')]},
+              sort=(('sum', 'Charts', 'Value'), 'Ascending')),
         bars('Top 10 missing payments: overdue 2025', g[4]) | {'title': 'Who is furthest behind now (share of debt overdue, 2025, %)'},
         overdue_years,
         trend('Yearly', 'Typical interest growth (%)', g[6], 'Crises make it worse: interest bills jumped after them (yearly change, %)',

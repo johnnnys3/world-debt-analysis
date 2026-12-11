@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "How to read the top row: countries are sorted into groups, named under each bar. The bar height is the typical country in that group (Steps 1–3: 2016–2025 averages; Step 4: all years 2000–2025). Read Steps 1 to 4 left to right. The bottom row shows who is behind now.",
+                    "value": "How to read the top row: countries are sorted into groups, named under each bar. The bar height is the typical country in that group (2016–2025 averages). Step 4 lists each country that started missing payments in 2016–2024, with its savings the year before. Read Steps 1 to 4 left to right; the bottom row shows who is behind now.",
                     "textStyle": {
                       "fontSize": "11pt"
                     }

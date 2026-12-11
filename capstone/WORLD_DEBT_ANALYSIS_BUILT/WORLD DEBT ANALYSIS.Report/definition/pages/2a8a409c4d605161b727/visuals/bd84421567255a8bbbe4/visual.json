@@ -1,6 +1,6 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "95d3178d54715e72bdf8",
+  "name": "bd84421567255a8bbbe4",
   "position": {
     "x": 1443,
     "y": 232,
@@ -10,7 +10,7 @@
     "tabOrder": 8
   },
   "visual": {
-    "visualType": "clusteredColumnChart",
+    "visualType": "barChart",
     "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
@@ -21,15 +21,15 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Before falling behind"
+                      "Entity": "Charts"
                     }
                   },
-                  "Property": "Group"
+                  "Property": "Label"
                 }
               },
-              "queryRef": "Before falling behind.Group",
-              "nativeQueryRef": "Group",
-              "displayName": "Countries that started missing payments vs the rest",
+              "queryRef": "Charts.Label",
+              "nativeQueryRef": "Label",
+              "displayName": "Country (year it fell behind)",
               "active": true
             }
           ]
@@ -43,21 +43,64 @@
                     "Column": {
                       "Expression": {
                         "SourceRef": {
-                          "Entity": "Before falling behind"
+                          "Entity": "Charts"
                         }
                       },
-                      "Property": "Typical value"
+                      "Property": "Value"
                     }
                   },
                   "Function": 0
                 }
               },
-              "queryRef": "Sum(Before falling behind.Typical value)",
-              "nativeQueryRef": "Typical value",
+              "queryRef": "Sum(Charts.Value)",
+              "nativeQueryRef": "Value",
               "displayName": "Savings as % of debt"
             }
           ]
+        },
+        "Series": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Charts"
+                    }
+                  },
+                  "Property": "Part"
+                }
+              },
+              "queryRef": "Charts.Part",
+              "nativeQueryRef": "Part",
+              "displayName": "Group",
+              "active": true
+            }
+          ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Aggregation": {
+                "Expression": {
+                  "Column": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "Charts"
+                      }
+                    },
+                    "Property": "Value"
+                  }
+                },
+                "Function": 0
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": false
       }
     },
     "visualContainerObjects": {
@@ -67,7 +110,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Step 4: countries that fell behind had little savings left the year before (2000–2025)'"
+                  "Value": "'Step 4: savings each country had left the year before it started missing payments (% of its debt). 10 of 12 had less than a typical country paying on time'"
                 }
               }
             },
@@ -86,15 +129,15 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "94c04a4f51785747ae09",
+        "name": "39a1eb7a1a0754b28a8f",
         "field": {
           "Column": {
             "Expression": {
               "SourceRef": {
-                "Entity": "Before falling behind"
+                "Entity": "Charts"
               }
             },
-            "Property": "Sign"
+            "Property": "Chart"
           }
         },
         "type": "Categorical",
@@ -103,7 +146,7 @@
           "From": [
             {
               "Name": "f",
-              "Entity": "Before falling behind",
+              "Entity": "Charts",
               "Type": 0
             }
           ],
@@ -119,7 +162,7 @@
                             "Source": "f"
                           }
                         },
-                        "Property": "Sign"
+                        "Property": "Chart"
                       }
                     }
                   ],
@@ -127,7 +170,7 @@
                     [
                       {
                         "Literal": {
-                          "Value": "'Cash saved (% of debt)'"
+                          "Value": "'Step 4 savings before falling behind'"
                         }
                       }
                     ]

@@ -256,6 +256,15 @@ def charts_table(debt):
     starters = debt[debt['started_missing'] & debt['year'].between(2016, 2024)].groupby('country')['year'].min()
     top_missing = unpaid.loc[starters.index, 2025].nlargest(10)
     add('Top 10 missing payments: overdue 2025', top_missing)
+
+    # Step 4, one bar per country: savings the year before it started missing payments (first time, 2016-2024)
+    saved = debt.groupby('country')['reserves_pct_of_debt'].shift(1)
+    first = debt[debt['started_missing'] & debt['year'].between(2016, 2024)].assign(saved=saved).groupby('country').first()
+    first = first.dropna(subset=['saved'])
+    labels = first['country_code'].index + ' (fell behind ' + first['year'].astype(int).astype(str) + ')'
+    add('Step 4 savings before falling behind', dict(zip(labels, first['saved'])), part='Savings the year before falling behind')
+    normal = debt.loc[(debt['unpaid_pct_of_debt'] < 5) & ~debt['started_missing'], 'reserves_pct_of_debt'].median()
+    add('Step 4 savings before falling behind', {'Typical country paying on time': normal}, part='Typical country paying on time')
     for year in range(2016, 2026):
         add('Top 10 missing payments: overdue over time', unpaid.loc[top_missing.index, year], year)
 
