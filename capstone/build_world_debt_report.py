@@ -183,23 +183,31 @@ def page_specs():
     ]))
 
     # ----- 2. Who owes what (Main.ipynb Parts 1-5, 2016-2025) -----
-    k, g = cards_row(4), charts_rows(3, 2)
+    k, g = cards_row(4), charts_rows(3, 4)
     pages.append(('who-owes-what', 'Who owes what', [
-        header('Who owes the money, and who lent it? (2016–2025)',
+        header('Who owes the money, who lent it, and when is it due? (2016–2025)',
                'Governments do most of the borrowing, and more of it now comes from bond investors, the most expensive lender. '
-               'Mozambique, Mongolia and Lebanon owe the most compared with the size of their economies.'),
+               'About a quarter of all debt is due within a year, half of it China\'s trade credit. '
+               '11 countries do not have enough savings to pay what is due within a year.'),
         kpi('Owed to bond investors (% of government debt)', k[0], 'Government debt owed to bond investors (%)'),
         kpi('Borrowed by governments (%)', k[1], 'Debt borrowed by governments, not companies (%)'),
         kpi('Long-term debt (%)', k[2], 'Debt not due for more than a year (%)'),
         kpi('Countries with debt over 100% of GNI', k[3], 'Countries that owe more than their economy makes in a year'),
         bars('Top 10 debt 2016–25', g[0]) | {'title': 'Countries with the most debt compared with their economy (%)'},
-        chart('Who governments owe 2016–25', type='donutChart', pos=g[1], title='Who governments borrow from',
-              roles={'Category': [('col', 'Charts', 'Label', 'Lender')], 'Y': [('sum', 'Charts', 'Value', 'Owed ($bn)')]}),
-        {'type': 'hundredPercentStackedColumnChart', 'title': 'Who governments borrow from, year by year (bonds: 24% → 41%)', 'pos': g[2],
+        {'type': 'hundredPercentStackedColumnChart', 'title': 'Who governments borrow from, year by year (bonds: 24% → 41%)', 'pos': g[1],
          'roles': {'Category': [('col', 'Lenders', 'Year')], 'Y': [('sum', 'Lenders', 'Owed ($bn)', 'Share owed')],
                    'Series': [('col', 'Lenders', 'Lender')]}, 'sort': (('col', 'Lenders', 'Year'), 'Ascending')},
+        chart('Short vs long by year', type='hundredPercentStackedColumnChart', pos=g[2],
+              title='When is the debt due? Share due within a year, year by year (13% → 26%)',
+              roles={'Category': [('col', 'Charts', 'Year')], 'Y': [('sum', 'Charts', 'Value', 'Share of all debt')],
+                     'Series': [('col', 'Charts', 'Part', 'When it is due')]},
+              sort=(('col', 'Charts', 'Year'), 'Ascending')),
         bars('Top 10: who borrowed', g[3], part=True, kind='barChart') | {'title': 'Most indebted countries: government vs company debt (%)'},
         bars('Region: who borrowed', g[4], part=True, kind='barChart') | {'title': 'By region: government vs company debt (%)'},
+        bars('Top 10 short-term debt', g[5], part=True, kind='barChart') | {
+            'title': 'Countries with the most debt due within a year (% of their debt)'},
+        bars('Bottom 10 savings vs short-term debt', g[6], ascending=True) | {
+            'title': 'Can savings pay what is due this year? Savings as % of debt due within a year (under 100% = not enough)'},
     ]))
 
     # ----- 3. Why countries fall behind: diagnostic as a chain of steps (Main.ipynb Parts 6, 7, 9, 10) -----

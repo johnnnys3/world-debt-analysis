@@ -1,16 +1,16 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "20109b8b37aa5162b5e6",
+  "name": "f3f6a678d8655eaf8465",
   "position": {
-    "x": 655,
-    "y": 232,
-    "z": 6000,
-    "width": 611,
+    "x": 1443,
+    "y": 656,
+    "z": 11000,
+    "width": 453,
     "height": 404,
-    "tabOrder": 6
+    "tabOrder": 11
   },
   "visual": {
-    "visualType": "donutChart",
+    "visualType": "clusteredBarChart",
     "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
@@ -29,7 +29,7 @@
               },
               "queryRef": "Charts.Label",
               "nativeQueryRef": "Label",
-              "displayName": "Lender",
+              "displayName": "Name",
               "active": true
             }
           ]
@@ -54,10 +54,33 @@
               },
               "queryRef": "Sum(Charts.Value)",
               "nativeQueryRef": "Value",
-              "displayName": "Owed ($bn)"
+              "displayName": "Value"
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Aggregation": {
+                "Expression": {
+                  "Column": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "Charts"
+                      }
+                    },
+                    "Property": "Value"
+                  }
+                },
+                "Function": 0
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": false
       }
     },
     "visualContainerObjects": {
@@ -67,7 +90,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Who governments borrow from'"
+                  "Value": "'Can savings pay what is due this year? Savings as % of debt due within a year (under 100% = not enough)'"
                 }
               }
             },
@@ -86,7 +109,7 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "6a7d4cd52cb955d594b6",
+        "name": "0df123c263975296a9ee",
         "field": {
           "Column": {
             "Expression": {
@@ -127,7 +150,7 @@
                     [
                       {
                         "Literal": {
-                          "Value": "'Who governments owe 2016–25'"
+                          "Value": "'Bottom 10 savings vs short-term debt'"
                         }
                       }
                     ]

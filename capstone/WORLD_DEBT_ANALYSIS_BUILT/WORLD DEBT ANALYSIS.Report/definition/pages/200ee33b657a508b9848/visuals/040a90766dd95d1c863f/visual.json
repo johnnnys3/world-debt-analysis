@@ -1,6 +1,6 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "04db441756f6509e92ee",
+  "name": "040a90766dd95d1c863f",
   "position": {
     "x": 1285,
     "y": 232,
@@ -21,13 +21,13 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Lenders"
+                      "Entity": "Charts"
                     }
                   },
                   "Property": "Year"
                 }
               },
-              "queryRef": "Lenders.Year",
+              "queryRef": "Charts.Year",
               "nativeQueryRef": "Year",
               "displayName": "Year",
               "active": true
@@ -43,18 +43,18 @@
                     "Column": {
                       "Expression": {
                         "SourceRef": {
-                          "Entity": "Lenders"
+                          "Entity": "Charts"
                         }
                       },
-                      "Property": "Owed ($bn)"
+                      "Property": "Value"
                     }
                   },
                   "Function": 0
                 }
               },
-              "queryRef": "Sum(Lenders.Owed ($bn))",
-              "nativeQueryRef": "Owed ($bn)",
-              "displayName": "Share owed"
+              "queryRef": "Sum(Charts.Value)",
+              "nativeQueryRef": "Value",
+              "displayName": "Share of all debt"
             }
           ]
         },
@@ -65,15 +65,15 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Lenders"
+                      "Entity": "Charts"
                     }
                   },
-                  "Property": "Lender"
+                  "Property": "Part"
                 }
               },
-              "queryRef": "Lenders.Lender",
-              "nativeQueryRef": "Lender",
-              "displayName": "Lender",
+              "queryRef": "Charts.Part",
+              "nativeQueryRef": "Part",
+              "displayName": "When it is due",
               "active": true
             }
           ]
@@ -86,7 +86,7 @@
               "Column": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "Lenders"
+                    "Entity": "Charts"
                   }
                 },
                 "Property": "Year"
@@ -105,7 +105,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Who governments borrow from, year by year (bonds: 24% → 41%)'"
+                  "Value": "'When is the debt due? Share due within a year, year by year (13% → 26%)'"
                 }
               }
             },
@@ -120,5 +120,62 @@
         }
       ]
     }
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "3f398ad9a28d5c8cb34a",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Charts"
+              }
+            },
+            "Property": "Chart"
+          }
+        },
+        "type": "Categorical",
+        "filter": {
+          "Version": 2,
+          "From": [
+            {
+              "Name": "f",
+              "Entity": "Charts",
+              "Type": 0
+            }
+          ],
+          "Where": [
+            {
+              "Condition": {
+                "In": {
+                  "Expressions": [
+                    {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Source": "f"
+                          }
+                        },
+                        "Property": "Chart"
+                      }
+                    }
+                  ],
+                  "Values": [
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'Short vs long by year'"
+                        }
+                      }
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
   }
 }

@@ -237,6 +237,20 @@ def charts_table(debt):
     add('Region: who borrowed', by_region['private_pct'].mean(), part='Companies (private)')
     add('Region: debt due within a year', by_region['short_term_debt_pct'].mean())
 
+    # Short-term vs long-term debt (Main.ipynb Part 2)
+    yearly = debt.groupby('year')[['short_term_debt_usd', 'long_term_debt_usd']].sum()
+    for year, row in yearly.iterrows():
+        add('Short vs long by year', {'Due within a year': row['short_term_debt_usd'] / 1e9}, year, 'Due within a year')
+        add('Short vs long by year', {'Due later': row['long_term_debt_usd'] / 1e9}, year, 'Due later')
+    due = decade.groupby('country')[['short_term_debt_usd', 'total_external_debt_usd', 'foreign_reserves_usd']].sum()
+    share = (due['short_term_debt_usd'] / due['total_external_debt_usd'] * 100).nlargest(10)
+    add('Top 10 short-term debt', share, part='Due within a year')
+    add('Top 10 short-term debt', 100 - share, part='Due later')
+    # Savings compared with the debt due within a year; ponytail: countries with no savings data are left out
+    has_savings = decade.dropna(subset=['foreign_reserves_usd']).groupby('country')[['foreign_reserves_usd', 'short_term_debt_usd']].sum()
+    add('Bottom 10 savings vs short-term debt',
+        (has_savings['foreign_reserves_usd'] / has_savings['short_term_debt_usd'] * 100).nsmallest(10))
+
     # Missed payments: first year 2016-2024 each country started, top 10 by overdue share in 2025
     unpaid = debt.pivot_table(index='country', columns='year', values='unpaid_pct_of_debt')
     starters = debt[debt['started_missing'] & debt['year'].between(2016, 2024)].groupby('country')['year'].min()
