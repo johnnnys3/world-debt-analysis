@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "52b11fd6142551edab46",
+  "name": "3c6136cfc1835ef0adf3",
   "position": {
-    "x": 24,
+    "x": 497,
     "y": 232,
-    "z": 5000,
+    "z": 6000,
     "width": 453,
     "height": 404,
-    "tabOrder": 5
+    "tabOrder": 6
   },
   "visual": {
     "visualType": "clusteredColumnChart",
@@ -29,7 +29,7 @@
               },
               "queryRef": "Charts.Label",
               "nativeQueryRef": "Label",
-              "displayName": "Share of debt from bond investors",
+              "displayName": "Countries grouped by interest rate on their new loans",
               "active": true
             }
           ]
@@ -54,7 +54,7 @@
               },
               "queryRef": "Sum(Charts.Value)",
               "nativeQueryRef": "Value",
-              "displayName": "Interest rate on new loans (%)"
+              "displayName": "Export earnings spent on debt payments (%)"
             }
           ]
         }
@@ -90,7 +90,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Step 1: the more a country borrows from bond investors, the more interest it pays'"
+                  "Value": "'Step 2: countries paying more interest spend more of their export earnings on debt'"
                 }
               }
             },
@@ -109,7 +109,7 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "1857f886cfa9553ca180",
+        "name": "37f6195664bc52b39264",
         "field": {
           "Column": {
             "Expression": {
@@ -150,7 +150,7 @@
                     [
                       {
                         "Literal": {
-                          "Value": "'Interest by bond share'"
+                          "Value": "'Export burden by interest'"
                         }
                       }
                     ]

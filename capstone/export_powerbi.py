@@ -162,8 +162,8 @@ def before_table(debt):
     last_year = debt.groupby('country')[list(signs)].shift(1)
     rows = [{'Sign': name, 'Group': group, 'Typical value': value}
             for col, name in signs.items()
-            for group, value in [('Year before missing payments', last_year.loc[debt['started_missing'], col].median()),
-                                 ('Countries paying normally', debt.loc[normal, col].median())]]
+            for group, value in [('Countries about to fall behind', last_year.loc[debt['started_missing'], col].median()),
+                                 ('Countries paying on time', debt.loc[normal, col].median())]]
     return pd.DataFrame(rows)
 
 
@@ -285,9 +285,9 @@ def charts_table(debt):
         'Countries that started missing payments (2016–24)': len(starters),
         'Debt overdue, 2025 ($bn)': debt.loc[debt['year'] == 2025, 'unpaid_usd'].sum() / 1e9,
         'Cash before falling behind (% of debt)': before_table(debt).set_index(['Sign', 'Group']).loc[
-            ('Cash saved (% of debt)', 'Year before missing payments'), 'Typical value'],
+            ('Cash saved (% of debt)', 'Countries about to fall behind'), 'Typical value'],
         'Cash when paying normally (% of debt)': before_table(debt).set_index(['Sign', 'Group']).loc[
-            ('Cash saved (% of debt)', 'Countries paying normally'), 'Typical value'],
+            ('Cash saved (% of debt)', 'Countries paying on time'), 'Typical value'],
     })
 
     out = pd.DataFrame(rows)

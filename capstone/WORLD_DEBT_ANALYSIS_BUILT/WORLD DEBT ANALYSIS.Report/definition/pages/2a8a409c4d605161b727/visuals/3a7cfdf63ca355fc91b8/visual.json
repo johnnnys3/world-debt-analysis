@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "7ec392571c3e511e8ccc",
+  "name": "3a7cfdf63ca355fc91b8",
   "position": {
-    "x": 970,
+    "x": 24,
     "y": 232,
-    "z": 7000,
+    "z": 5000,
     "width": 453,
     "height": 404,
-    "tabOrder": 7
+    "tabOrder": 5
   },
   "visual": {
     "visualType": "clusteredColumnChart",
@@ -29,7 +29,7 @@
               },
               "queryRef": "Charts.Label",
               "nativeQueryRef": "Label",
-              "displayName": "Debt compared with the economy",
+              "displayName": "Countries grouped by share of their debt owed to bond investors",
               "active": true
             }
           ]
@@ -54,7 +54,7 @@
               },
               "queryRef": "Sum(Charts.Value)",
               "nativeQueryRef": "Value",
-              "displayName": "Savings vs debt (%)"
+              "displayName": "Interest rate on new loans (%)"
             }
           ]
         }
@@ -77,7 +77,7 @@
                 "Function": 0
               }
             },
-            "direction": "Descending"
+            "direction": "Ascending"
           }
         ],
         "isDefaultSort": false
@@ -90,7 +90,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Step 3: the more a country owes, the less savings it has to cover the debt'"
+                  "Value": "'Step 1: countries that owe more to bond investors pay more interest'"
                 }
               }
             },
@@ -109,7 +109,7 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "eaf73a05571659d49e2b",
+        "name": "1e7e3f75e24b5a1494be",
         "field": {
           "Column": {
             "Expression": {
@@ -150,7 +150,7 @@
                     [
                       {
                         "Literal": {
-                          "Value": "'Savings by debt level'"
+                          "Value": "'Interest by bond share'"
                         }
                       }
                     ]

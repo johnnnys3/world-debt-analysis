@@ -161,10 +161,10 @@ Times more likely than average = DIVIDE ( [Warnings that came true (%)], 8.5 )
 Average AUC (missed payments) = CALCULATE ( AVERAGE ( Accuracy[AUC] ), Accuracy[Warning] = "Missed payments (by 2027)" )
 ```
 ```DAX
-Cash saved before falling behind (%) = CALCULATE ( MAX ( 'Before falling behind'[Typical value] ), 'Before falling behind'[Sign] = "Cash saved (% of debt)", 'Before falling behind'[Group] = "Year before missing payments" )
+Cash saved before falling behind (%) = CALCULATE ( MAX ( 'Before falling behind'[Typical value] ), 'Before falling behind'[Sign] = "Cash saved (% of debt)", 'Before falling behind'[Group] = "Countries about to fall behind" )
 ```
 ```DAX
-Cash saved when paying normally (%) = CALCULATE ( MAX ( 'Before falling behind'[Typical value] ), 'Before falling behind'[Sign] = "Cash saved (% of debt)", 'Before falling behind'[Group] = "Countries paying normally" )
+Cash saved when paying normally (%) = CALCULATE ( MAX ( 'Before falling behind'[Typical value] ), 'Before falling behind'[Sign] = "Cash saved (% of debt)", 'Before falling behind'[Group] = "Countries paying on time" )
 ```
 ```DAX
 Countries paying 15%+ of exports (2025) = CALCULATE ( SUM ( Yearly[Countries paying 15%+ of exports] ), Yearly[Year] = 2025 )
@@ -226,7 +226,7 @@ Add a **Slicer** with `Countries[Region]`. Every visual on this page also gets t
 
 | # | Visual | Fields | Filters / notes |
 |---|---|---|---|
-| 1 | **Clustered bar chart**: "Year before missing payments vs countries paying normally" | Y `Before falling behind[Sign]`, X `Typical value`, Legend `Group` | Optional: visual filter to keep only Cash saved (% of debt), Debt (% of GNI), Debt payments (% of exports), Economy growth (%), Inflation (%) |
+| 1 | **Clustered bar chart**: "Countries about to fall behind vs countries paying on time" | Y `Before falling behind[Sign]`, X `Typical value`, Legend `Group` | Optional: visual filter to keep only Cash saved (% of debt), Debt (% of GNI), Debt payments (% of exports), Economy growth (%), Inflation (%) |
 | 2 | **Card** ×2 | `Cash saved before falling behind (%)` and `Cash saved when paying normally (%)` | → **14** vs **36** |
 | 3 | **Clustered column chart**: "Economy growth, typical country (shock years coloured)" | X `Yearly[Year]`, Y `Typical economy growth (%)`, Legend `Yearly[Shock]` | The shock years stand out in colour |
 | 4 | **Line chart**: "Interest payments growth" | X `Yearly[Year]`, Y `Typical interest growth (%)` | Jumps in 2022 (+27%) and 2023 (+43%) |

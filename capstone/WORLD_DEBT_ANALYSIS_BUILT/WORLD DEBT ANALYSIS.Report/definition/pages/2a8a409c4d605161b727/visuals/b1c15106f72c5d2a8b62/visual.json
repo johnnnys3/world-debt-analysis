@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "794db13c84095ff8bd1b",
+  "name": "b1c15106f72c5d2a8b62",
   "position": {
-    "x": 497,
+    "x": 970,
     "y": 232,
-    "z": 6000,
+    "z": 7000,
     "width": 453,
     "height": 404,
-    "tabOrder": 6
+    "tabOrder": 7
   },
   "visual": {
     "visualType": "clusteredColumnChart",
@@ -29,7 +29,7 @@
               },
               "queryRef": "Charts.Label",
               "nativeQueryRef": "Label",
-              "displayName": "Interest rate on new loans",
+              "displayName": "Countries grouped by debt size (debt as % of their economy)",
               "active": true
             }
           ]
@@ -54,7 +54,7 @@
               },
               "queryRef": "Sum(Charts.Value)",
               "nativeQueryRef": "Value",
-              "displayName": "Export earnings spent on debt (%)"
+              "displayName": "Savings as % of debt"
             }
           ]
         }
@@ -77,7 +77,7 @@
                 "Function": 0
               }
             },
-            "direction": "Ascending"
+            "direction": "Descending"
           }
         ],
         "isDefaultSort": false
@@ -90,7 +90,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Step 2: the higher the interest, the more export earnings go on repaying debt'"
+                  "Value": "'Step 3: countries with more debt have less savings to cover it'"
                 }
               }
             },
@@ -109,7 +109,7 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "06ac8e3d1a155dacaa31",
+        "name": "ad263a5806775c4d988f",
         "field": {
           "Column": {
             "Expression": {
@@ -150,7 +150,7 @@
                     [
                       {
                         "Literal": {
-                          "Value": "'Export burden by interest'"
+                          "Value": "'Savings by debt level'"
                         }
                       }
                     ]

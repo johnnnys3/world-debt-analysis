@@ -1,6 +1,6 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "4da424e0b8bb518aadf7",
+  "name": "95d3178d54715e72bdf8",
   "position": {
     "x": 1443,
     "y": 232,
@@ -29,7 +29,7 @@
               },
               "queryRef": "Before falling behind.Group",
               "nativeQueryRef": "Group",
-              "displayName": "Group",
+              "displayName": "Countries that started missing payments vs the rest",
               "active": true
             }
           ]
@@ -54,7 +54,7 @@
               },
               "queryRef": "Sum(Before falling behind.Typical value)",
               "nativeQueryRef": "Typical value",
-              "displayName": "Savings vs debt (%)"
+              "displayName": "Savings as % of debt"
             }
           ]
         }
@@ -67,7 +67,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Step 4: savings run out, payments stop (savings vs debt, %)'"
+                  "Value": "'Step 4: countries that fell behind had little savings left the year before (2000–2025)'"
                 }
               }
             },
@@ -86,7 +86,7 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "d78ca3ff999752bea9af",
+        "name": "94c04a4f51785747ae09",
         "field": {
           "Column": {
             "Expression": {
