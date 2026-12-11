@@ -1,0 +1,47 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "9ee3c426e7b15408b127",
+  "position": {
+    "x": 24,
+    "y": 8,
+    "z": 0,
+    "width": 1872,
+    "height": 76,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "textbox",
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Ghana: how it got into trouble, and where it stands now",
+                    "textStyle": {
+                      "fontSize": "18pt",
+                      "fontWeight": "bold"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Ghana borrowed heavily from bond investors after 2013 (none in 2005, 43% of its debt by 2022). By 2019 debt payments took 36% of its export earnings, three times similar countries. Savings ran low and in December 2022 it stopped paying most foreign lenders. Payments look low now because they are being missed, not because Ghana is strong.",
+                    "textStyle": {
+                      "fontSize": "11pt"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

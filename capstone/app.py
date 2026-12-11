@@ -1,37 +1,19 @@
 """Missed-payment early warning: Streamlit dashboard for the prediction model.
 Run: streamlit run capstone/app.py
-Data and models come from notebooks/Prediction.ipynb (re-run it to refresh them)."""
+Data and models come from notebooks/Prediction.ipynb; update_monthly.py refreshes the monthly signs."""
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
+import altair as alt
 import joblib
 import pandas as pd
 import streamlit as st
+from export_powerbi import FEATURES, SIDE_CUTOFF, add_lookups
 
 HERE = Path(__file__).parent
-CUTOFF = 0.4   # warning cut-off chosen on 2007–2015 in Prediction.ipynb, Step 5
-
-FEATURES = {
-    'reserves_pct_of_debt': 'Cash saved, % of debt',
-    'unpaid_pct_of_debt': 'Debt already overdue (%)',
-    'debt_pct_of_gni': 'Debt vs economy (% of GNI)',
-    'debt_payments_pct_of_exports': 'Exports spent on debt (%)',
-    'short_term_debt_pct': 'Debt due within a year (%)',
-    'avg_interest_new_loans_pct': 'Interest on new loans (%)',
-    'bond_share': 'Bond debt (%)',
-    'low_interest_debt_pct': 'Cheap debt (%)',
-    'gni_growth': 'Economy growth (%)',
-    'exports_growth': 'Export growth (%)',
-    'reserves_change_2y': 'Change in cash saved, 2 yrs (%)',
-    'unpaid_change_1y': 'Change in overdue debt, 1 yr (points)',
-    'debt_change_2y': 'Change in debt vs economy, 2 yrs (points)',
-    'interest_change_1y': 'Change in interest paid, 1 yr (%)',
-    'worst_overdue_past_5y': 'Worst overdue, past 5 yrs (%)',
-    'fell_behind_before': 'Fell behind before (1 = yes)',
-    'inflation_pct': 'Inflation (%)',
-    'current_account_pct_gdp': 'Money in minus money out (% of GDP)',
-    'real_gdp_growth_pct': 'Growth after inflation (%)',
-    'political_stability': 'Political stability (higher = more stable)',
-    'budget_balance_pct_gdp': 'Budget balance (% of GDP)',
-}
+CUTOFF = 0.5   # 2-year warning cut-off, chosen on 2006–2014 in Prediction.ipynb, Step 8
+BASE_RATE = 8.5   # % of all country-years that fell behind within 2 years (test years 2016–2023)
 
 
 @st.cache_resource
@@ -40,10 +22,39 @@ def load_models():
             joblib.load(HERE / 'models/missed_payments_2_years.joblib'))
 
 
-@st.cache_data
+@st.cache_resource
+def load_quick():
+    return joblib.load(HERE / 'models/missed_payments_quick.joblib')   # {'model', 'features', 'cutoff'}
+
+
+@st.cache_resource
+def load_side():
+    return joblib.load(HERE / 'models/side_warnings.joblib')   # {column: {'model', 'features', 'name', 'auc', 'auc_new'}}
+
+
+@st.cache_data(ttl=3600)   # picks up a new monthly refresh within the hour
 def load_data():
-    return (pd.read_csv(HERE / 'datasets/watchlist_2026.csv').set_index('country'),
-            pd.read_csv(HERE / 'datasets/model_backtest.csv'))
+    latest = HERE / 'datasets/watchlist_latest.csv'   # written by update_monthly.py
+    watch = pd.read_csv(latest if latest.exists() else HERE / 'datasets/watchlist_2026.csv').set_index('country')
+    return watch, pd.read_csv(HERE / 'datasets/model_backtest.csv')
+
+
+# Words in a headline that signal real trouble (not just routine IMF or budget news)
+ALARM_WORDS = ['default', 'restructur', 'downgrade', 'arrears', 'missed payment', 'missed a payment', 'bailout']
+
+
+@st.cache_data(ttl=6 * 3600, show_spinner=False)
+def debt_news(country):
+    """Last 30 days of debt headlines from Google News RSS; None if the feed can't be reached."""
+    name = country.split(',')[0]   # ponytail: 'Egypt, Arab Rep.' -> 'Egypt'; 'Congo' stays ambiguous
+    q = urllib.parse.quote(f'"{name}" (debt OR IMF OR default OR downgrade OR restructuring OR arrears) when:30d')
+    try:
+        feed = urllib.request.urlopen(f'https://news.google.com/rss/search?q={q}&hl=en-US&gl=US&ceid=US:en', timeout=15).read()
+    except OSError:
+        return None
+    items = sorted(((pd.to_datetime(i.findtext('pubDate')), i.findtext('title'), i.findtext('link'))
+                    for i in ET.fromstring(feed).iter('item')), reverse=True)[:8]
+    return [{'date': d.strftime('%d %b'), 'title': t, 'link': l} for d, t, l in items]
 
 
 def level(risk):
@@ -55,83 +66,154 @@ def start_value(value, fallback, top):
     return float(min(fallback if pd.isna(value) else value, top))
 
 
-st.set_page_config(page_title='Missed-Payment Early Warning', page_icon='📉', layout='wide')
+st.set_page_config(page_title='Debt Default Early Warning', page_icon='📉', layout='wide')
 model_1y, model_2y = load_models()
+side = load_side()
 watch, backtest = load_data()
-hit_rate = watch.groupby('Level (2026)')['Past hit rate (%)'].first()
+watch = add_lookups(watch)   # shared with Power BI export: side-score blanks + already-behind rates
+hit_rate = watch.groupby('Level (by 2027)')['Past hit rate (%)'].first()
 
-st.title('Which countries will start missing debt payments?')
-st.caption('Machine-learning early warning for 97 developing countries, trained on World Bank debt data 2000–2025. '
-           '"Falling behind" = the overdue share of external debt rises by 1 point or more.')
+st.title('Debt Default Early Warning')
 
-tab_watch, tab_country, tab_model = st.tabs(['2026–27 watchlist', 'Country check & what-if', 'How good is the model?'])
+tab_watch, tab_country, tab_quick, tab_model = st.tabs(['Watchlist', 'Country', 'Quick check', 'Accuracy'])
 
 # ---------- Tab 1: watchlist ----------
 with tab_watch:
-    high = watch[watch['Level (2026)'] == 'High (warning)']
+    high = watch[watch['Level (by 2027)'] == 'High (warning)']
+    hits = hit_rate.get('High (warning)', 0)
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric('Countries scored', len(watch))
-    c2.metric('Warnings for 2026', len(high))
-    c3.metric('Warnings that came true', f"{hit_rate.get('High (warning)', 0):.0f}%",
-              help='Share of warned country-years that really fell behind, 2016–2024')
-    c4.metric('Normal rate', '5%', help='Share of all country-years that fell behind')
+    c1.metric('Countries scored', int(watch['Risk 2026'].notna().sum()))
+    c2.metric('Warnings, 2026–27', len(high))
+    c3.metric('Warnings that came true', f'{hits:.0f}%')
+    c4.metric('vs. average country', f'{hits / BASE_RATE:.0f}× more likely')
 
-    st.subheader('Highest risk for 2026')
-    top = watch.nlargest(15, 'Risk 2026')[['Risk 2026', 'Risk by 2027']]
-    st.bar_chart(top, horizontal=True, stack=False, color=['#6a1b9a', '#ce93d8'], height=480,
-                 x_label='', y_label='Risk score (0–100)', sort='-Risk 2026')
+    st.subheader('Highest risk, 2026–27')
+    top = watch.nlargest(15, 'Risk by 2027').reset_index()
+    bars = alt.Chart(top).mark_bar(color='#8e44ad').encode(
+        x=alt.X('Risk by 2027:Q', title='Risk score, 2026–27 (0–100)', scale=alt.Scale(domain=[0, 100])),
+        y=alt.Y('country:N', title=None, sort='-x'),
+        tooltip=['country', alt.Tooltip('Risk 2026:Q', format='.0f'), alt.Tooltip('Risk by 2027:Q', format='.0f')])
+    warning_line = alt.Chart(pd.DataFrame({'x': [CUTOFF * 100]})).mark_rule(strokeDash=[4, 4], color='grey').encode(x='x:Q')
+    st.altair_chart(bars + warning_line, height=480)
 
-    st.subheader('Full watchlist')
+    st.subheader('Cash running short, 2026')
+    for col, (column, s) in zip(st.columns(len(side)), side.items()):
+        flagged = watch[watch[column] >= SIDE_CUTOFF]
+        col.metric(s['name'], f'{len(flagged)} countries')
+        col.dataframe(flagged[[column]].sort_values(column, ascending=False), height=300, column_config={
+            column: st.column_config.ProgressColumn('Risk', min_value=0, max_value=100, format='%.0f')})
+    both = watch[(watch['Level (by 2027)'] == 'High (warning)')
+                 & (watch[list(side)] >= SIDE_CUTOFF).any(axis=1)].index
+    if len(both):
+        st.error(f"Missed-payment warning plus a cash warning: {', '.join(both)}")
+
+    st.subheader('All countries')
     regions = st.multiselect('Region', sorted(watch['region'].unique()))
     table = watch[watch['region'].isin(regions)] if regions else watch
     st.dataframe(
-        table[['region', 'Overdue now (%)', 'Risk 2026', 'Risk by 2027', 'Level (2026)', 'Past hit rate (%)']]
-        .sort_values('Risk 2026', ascending=False),
+        table[['region', 'Overdue now (%)', 'Risk 2026', 'Risk by 2027', 'Level (by 2027)', 'Past hit rate (%)']
+              + list(side) + ['Still behind by 2027 (%)', 'Gets worse by 2027 (%)']]
+        .sort_values('Risk by 2027', ascending=False),
         column_config={
+            **{c: st.column_config.NumberColumn(format='%.0f') for c in ['Still behind by 2027 (%)', 'Gets worse by 2027 (%)']},
+            **{c: st.column_config.ProgressColumn(c, min_value=0, max_value=100, format='%.0f') for c in side},
             'Risk 2026': st.column_config.ProgressColumn('Risk 2026', min_value=0, max_value=100, format='%.0f'),
             'Risk by 2027': st.column_config.ProgressColumn('Risk by 2027', min_value=0, max_value=100, format='%.0f'),
             'Overdue now (%)': st.column_config.NumberColumn(format='%.1f'),
-            'Past hit rate (%)': st.column_config.NumberColumn(help='How often countries at this level really fell behind, 2016–2024', format='%.0f'),
+            'Past hit rate (%)': st.column_config.NumberColumn(format='%.0f'),
         }, height=420)
-    st.caption(f'Levels: Low = score under {CUTOFF / 2 * 100:.0f}, Medium = {CUTOFF / 2 * 100:.0f}–{CUTOFF * 100:.0f}, '
-               f'High (warning) = {CUTOFF * 100:.0f} or more. A score ranks countries; it is not a % chance. Use the past hit rate for that.')
 
 # ---------- Tab 2: country check + what-if ----------
 with tab_country:
-    country = st.selectbox('Country', watch.sort_values('Risk 2026', ascending=False).index)
+    country = st.selectbox('Country', sorted(watch.index), index=sorted(watch.index).index('Ghana'))
     row = watch.loc[country]
     base = row[list(FEATURES)].to_frame().T.astype(float)
+    scored = pd.notna(row['Risk 2026'])
 
-    st.markdown('**What if things changed?** Move the sliders to see how the risk score responds.')
-    s1, s2 = st.columns(2)
-    what_if = base.copy()
-    what_if['unpaid_pct_of_debt'] = s1.slider(FEATURES['unpaid_pct_of_debt'], 0.0, 5.0, start_value(row['unpaid_pct_of_debt'], 0, 5), 0.1)
-    what_if['unpaid_change_1y'] = s1.slider(FEATURES['unpaid_change_1y'], -5.0, 5.0, max(start_value(row['unpaid_change_1y'], 0, 5), -5.0), 0.1)
-    what_if['fell_behind_before'] = int(s1.toggle(FEATURES['fell_behind_before'], bool(row['fell_behind_before'])))
-    what_if['reserves_pct_of_debt'] = s2.slider(FEATURES['reserves_pct_of_debt'], 0.0, 200.0, start_value(row['reserves_pct_of_debt'], 50, 200), 1.0)
-    what_if['debt_pct_of_gni'] = s2.slider(FEATURES['debt_pct_of_gni'], 0.0, 200.0, start_value(row['debt_pct_of_gni'], 50, 200), 1.0)
+    st.caption(f"Data as of {row.get('Data as of', '2025 (yearly)')}")
+    if not scored and pd.notna(row['Still behind by 2027 (%)']):
+        st.info(f"Already behind: {row['Overdue now (%)']:.1f}% of debt overdue ({row['Situation']}).")
+        b1, b2 = st.columns(2)
+        b1.metric('Still behind by 2027', f"{row['Still behind by 2027 (%)']:.0f}%")
+        b2.metric('Gets worse by 2027', f"{row['Gets worse by 2027 (%)']:.0f}%")
+        st.caption(f"Historical rates: what happened to {row['Past cases']:.0f} past cases in the same situation. Not a tested prediction.")
 
-    r1 = model_1y.predict_proba(what_if)[0, 1] * 100
-    r2 = model_2y.predict_proba(what_if)[0, 1] * 100
-    m1, m2, m3 = st.columns(3)
-    m1.metric('Risk 2026', f'{r1:.0f}', f'{r1 - row["Risk 2026"]:+.0f} vs real numbers', delta_color='inverse')
-    m2.metric('Risk by 2027', f'{r2:.0f}', f'{r2 - row["Risk by 2027"]:+.0f} vs real numbers', delta_color='inverse')
-    m3.metric('Level (2026)', level(r1 / 100), f'{hit_rate.get(level(r1 / 100), 0):.0f}% at this level fell behind in the past', delta_color='off')
+    if scored:
+        s1, s2 = st.columns(2)
+        what_if = base.copy()
+        what_if['unpaid_pct_of_debt'] = s1.slider(FEATURES['unpaid_pct_of_debt'], 0.0, 5.0, start_value(row['unpaid_pct_of_debt'], 0, 5), 0.1)
+        what_if['unpaid_change_1y'] = s1.slider(FEATURES['unpaid_change_1y'], -5.0, 5.0, max(start_value(row['unpaid_change_1y'], 0, 5), -5.0), 0.1)
+        what_if['fell_behind_before'] = int(s1.toggle(FEATURES['fell_behind_before'], bool(row['fell_behind_before'])))
+        what_if['reserves_pct_of_debt'] = s2.slider(FEATURES['reserves_pct_of_debt'], 0.0, 200.0, start_value(row['reserves_pct_of_debt'], 50, 200), 1.0)
+        what_if['debt_pct_of_gni'] = s2.slider(FEATURES['debt_pct_of_gni'], 0.0, 200.0, start_value(row['debt_pct_of_gni'], 50, 200), 1.0)
 
-    with st.expander(f'All 21 warning signs for {country} (2025)'):
+        r1 = model_1y.predict_proba(what_if)[0, 1] * 100
+        r2 = model_2y.predict_proba(what_if)[0, 1] * 100
+        m1, m2, m3 = st.columns(3)
+        m1.metric('Risk 2026', f'{r1:.0f}', f'{r1 - row["Risk 2026"]:+.0f}', delta_color='inverse')
+        m2.metric('Risk by 2027', f'{r2:.0f}', f'{r2 - row["Risk by 2027"]:+.0f}', delta_color='inverse')
+        m3.metric('Level', level(r2 / 100))
+
+    for col, (column, s) in zip(st.columns(len(side)), side.items()):
+        r = watch.loc[country, column]
+        if pd.isna(r):
+            col.metric(f"{s['name']}, 2026", 'No data')
+            continue
+        col.metric(f"{s['name']}, 2026", f'{r:.0f} / 100', 'Warning' if r >= SIDE_CUTOFF else 'OK',
+                   delta_color='red' if r >= SIDE_CUTOFF else 'green', delta_arrow='off')
+
+    with st.expander('All warning signs', expanded=not scored):
         signs = pd.DataFrame({'Warning sign': FEATURES.values(),
                               country: base.iloc[0].values,
                               'Median of all countries': watch[list(FEATURES)].median().values})
         st.dataframe(signs.round(1), hide_index=True, height=460)
 
-# ---------- Tab 3: model quality ----------
+    st.subheader('Debt news, last 30 days')
+    news = debt_news(country)
+    if news is None:
+        st.warning('News feed unavailable.')
+    elif not news:
+        st.write('No debt headlines.')
+    else:
+        alarms = [n for n in news if any(w in n['title'].lower() for w in ALARM_WORDS)]
+        if alarms:
+            st.error(f'{len(alarms)} headline(s) mention default, restructuring, downgrade or arrears.')
+        for n in news:
+            flag = '🔴 ' if n in alarms else ''
+            st.markdown(f"{flag}{n['date']} · [{n['title']}]({n['link']})")
+
+# ---------- Tab 3: quick check from 6 numbers ----------
+with tab_quick:
+    quick = load_quick()
+    typical = watch[quick['features']].median()
+    q1, q2 = st.columns(2)
+    overdue_now = q1.number_input('Debt overdue now (%)', 0.0, 100.0, 0.0, 0.1)
+    overdue_last = q1.number_input('Debt overdue last year (%)', 0.0, 100.0, 0.0, 0.1)
+    before = q1.radio('Fallen behind before?', ['No', 'Yes'], horizontal=True)
+    reserves = q2.number_input('Reserves, % of debt', 0.0, 2000.0, round(float(typical['reserves_pct_of_debt']), 1), 1.0)
+    debt_gni = q2.number_input('Debt, % of GNI', 0.0, 500.0, round(float(typical['debt_pct_of_gni']), 1), 1.0)
+    interest = q2.number_input('Interest on new loans (%)', 0.0, 30.0, round(float(typical['avg_interest_new_loans_pct']), 1), 0.1)
+
+    if overdue_now >= 5:
+        st.warning('Already behind (5%+ overdue). Not scored.')
+    else:
+        x = pd.DataFrame([{'unpaid_pct_of_debt': overdue_now, 'unpaid_change_1y': overdue_now - overdue_last,
+                           'fell_behind_before': int(before == 'Yes'), 'reserves_pct_of_debt': reserves,
+                           'debt_pct_of_gni': debt_gni, 'avg_interest_new_loans_pct': interest}])[quick['features']]
+        r = quick['model'].predict_proba(x)[0, 1]
+        cut = quick['cutoff']
+        k1, k2 = st.columns(2)
+        k1.metric('Risk 2026', f'{r * 100:.0f} / 100')
+        k2.metric('Level', 'High (warning)' if r >= cut else 'Medium' if r >= cut / 2 else 'Low')
+
+# ---------- Tab 4: model quality ----------
 with tab_model:
-    st.markdown(f"""
-The model (random forest + extra trees) was chosen, and its cut-off set, using **2000–2015 only**.
-Below, it is re-trained on all earlier years and tested on each next 3-year period it has never seen.
-Average AUC: **{backtest['AUC'].mean():.2f}** (0.5 = guessing, 1 = perfect).""")
+    st.metric('Average AUC', f"{backtest['AUC'].mean():.2f}")
     st.dataframe(backtest.set_index('Predict years'), column_config={
         'AUC': st.column_config.ProgressColumn('AUC', min_value=0.5, max_value=1, format='%.2f')})
-    st.bar_chart(backtest.set_index('Predict years')[['Caught', 'False alarms']], stack=False, color=['#6a1b9a', '#ce93d8'])
-    st.caption('Weakest in 2019–2021, when COVID hit almost every country at once. '
-               'Code and notebooks: [github.com/johnnnys3/world-debt-analysis](https://github.com/johnnnys3/world-debt-analysis)')
+    st.subheader('Cash-running-short warnings (tested on 2016+)')
+    st.dataframe(pd.DataFrame({'Warning': [s['name'] for s in side.values()],
+                               'AUC': [s['auc'] for s in side.values()],
+                               'AUC, countries fine this year': [s['auc_new'] for s in side.values()]}).set_index('Warning'),
+                 column_config={c: st.column_config.ProgressColumn(c, min_value=0.5, max_value=1, format='%.2f')
+                                for c in ['AUC', 'AUC, countries fine this year']})

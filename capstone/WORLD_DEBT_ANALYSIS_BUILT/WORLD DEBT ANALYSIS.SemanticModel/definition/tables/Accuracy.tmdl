@@ -1,0 +1,88 @@
+table Accuracy
+	lineageTag: 9c9a6cad-4a3a-4fc4-92f1-838c3cfeb586
+
+	column Warning
+		dataType: string
+		lineageTag: a71d3d8c-c35a-4f5d-99cc-685f9ad8e9a7
+		summarizeBy: none
+		sourceColumn: Warning
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Predict years'
+		dataType: string
+		lineageTag: cea9b88b-430f-420f-9d27-03ca256b3778
+		summarizeBy: none
+		sourceColumn: Predict years
+
+		annotation SummarizationSetBy = Automatic
+
+	column AUC
+		dataType: double
+		lineageTag: e3e40a0e-0627-455f-81ba-7a4fa56a3d79
+		summarizeBy: sum
+		sourceColumn: AUC
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'AUC, countries fine this year'
+		dataType: double
+		lineageTag: 3f043a1c-82f8-4896-9918-c4a38d73a53c
+		summarizeBy: sum
+		sourceColumn: AUC, countries fine this year
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Fell behind'
+		dataType: int64
+		formatString: 0
+		lineageTag: a6b47edf-7dd2-4faa-b6ee-f46c7ceb0a90
+		summarizeBy: sum
+		sourceColumn: Fell behind
+
+		annotation SummarizationSetBy = Automatic
+
+	column Caught
+		dataType: int64
+		formatString: 0
+		lineageTag: 0d85845d-0d9a-4687-8a7a-87448f6b3f0a
+		summarizeBy: sum
+		sourceColumn: Caught
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'False alarms'
+		dataType: int64
+		formatString: 0
+		lineageTag: d77a31f2-56bd-40b9-b5e5-099faec51e86
+		summarizeBy: sum
+		sourceColumn: False alarms
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Warnings right (%)'
+		dataType: int64
+		formatString: 0
+		lineageTag: 2820a639-95e3-4d57-89d0-7d05ed06aa80
+		summarizeBy: sum
+		sourceColumn: Warnings right (%)
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Accuracy = m
+		mode: import
+		source =
+				let
+				  Source = Excel.Workbook(File.Contents("\\192.168.100.69\world debt analysis\capstone\datasets\powerbi_data.xlsx"), null, true),
+				  #"Navigation 1" = Source{[Item = "Accuracy", Kind = "Sheet"]}[Data],
+				  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"Warning", type text}, {"Predict years", type text}, {"AUC", type number}, {"AUC, countries fine this year", type number}, {"Fell behind", Int64.Type}, {"Caught", Int64.Type}, {"False alarms", Int64.Type}, {"Warnings right (%)", Int64.Type}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

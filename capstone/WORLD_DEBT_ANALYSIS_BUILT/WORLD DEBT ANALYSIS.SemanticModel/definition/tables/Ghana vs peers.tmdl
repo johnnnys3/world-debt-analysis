@@ -1,0 +1,63 @@
+table 'Ghana vs peers'
+	lineageTag: 81cc2a82-c21a-4777-85fd-1b2eafb78247
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: bb905c3e-00b1-468b-b28e-d65695557102
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = User
+
+	column 'Debt (% of GNI)'
+		dataType: double
+		lineageTag: cf05a804-c383-4497-8dc0-700bf57e7737
+		summarizeBy: sum
+		sourceColumn: Debt (% of GNI)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Debt payments (% of exports)'
+		dataType: double
+		lineageTag: bd385140-1483-4f7e-a0fa-5ca0e23bedbe
+		summarizeBy: sum
+		sourceColumn: Debt payments (% of exports)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Overdue (% of debt)'
+		dataType: double
+		lineageTag: 2bc5987d-a4c8-4443-b1b1-9c95411dcaa1
+		summarizeBy: sum
+		sourceColumn: Overdue (% of debt)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Who
+		dataType: string
+		lineageTag: fc9a27a9-b49b-4663-a483-fcc295c55d5a
+		summarizeBy: none
+		sourceColumn: Who
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Ghana vs peers' = m
+		mode: import
+		source =
+				let
+				  Source = Excel.Workbook(File.Contents("\\192.168.100.69\world debt analysis\capstone\datasets\powerbi_data.xlsx"), null, true),
+				  #"Navigation 1" = Source{[Item = "Ghana vs peers", Kind = "Sheet"]}[Data],
+				  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"Year", Int64.Type}, {"Debt (% of GNI)", type number}, {"Debt payments (% of exports)", type number}, {"Overdue (% of debt)", type number}, {"Who", type text}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

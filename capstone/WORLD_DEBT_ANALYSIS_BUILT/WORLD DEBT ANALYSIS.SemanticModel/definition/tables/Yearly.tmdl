@@ -1,0 +1,121 @@
+table Yearly
+	lineageTag: ad407c31-bfca-4017-962a-59636cc996d6
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 75546abd-9a07-47d4-a472-b9d014a7be95
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Shock
+		dataType: string
+		lineageTag: 225a56de-ed98-4656-8c17-63481c4252f2
+		summarizeBy: none
+		sourceColumn: Shock
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Typical debt (% of GNI)'
+		dataType: double
+		lineageTag: 9087d92a-f092-4209-8ade-200220ce60a7
+		summarizeBy: sum
+		sourceColumn: Typical debt (% of GNI)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Typical debt payments (% of exports)'
+		dataType: double
+		lineageTag: b3709ed8-6aac-47e5-9456-86489eadd80e
+		summarizeBy: sum
+		sourceColumn: Typical debt payments (% of exports)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Typical economy growth (%)'
+		dataType: double
+		lineageTag: 7175af7f-d8f6-43a0-8c3b-d9c134b96c11
+		summarizeBy: sum
+		sourceColumn: Typical economy growth (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Typical interest growth (%)'
+		dataType: double
+		lineageTag: 9c39ee5b-ad27-43d6-87e8-0a1411106741
+		summarizeBy: sum
+		sourceColumn: Typical interest growth (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Total debt ($tn)'
+		dataType: double
+		lineageTag: 3759cddf-e37d-4391-abea-40e94e37eb18
+		summarizeBy: sum
+		sourceColumn: Total debt ($tn)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Debt forgiven ($bn)'
+		dataType: double
+		lineageTag: ba9b4f83-a981-4641-8063-174f70bdeb37
+		summarizeBy: sum
+		sourceColumn: Debt forgiven ($bn)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Overdue debt ($bn)'
+		dataType: double
+		lineageTag: a6451c76-4634-4bb8-8791-6eeff24c3039
+		summarizeBy: sum
+		sourceColumn: Overdue debt ($bn)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Countries paying 15%+ of exports'
+		dataType: int64
+		formatString: 0
+		lineageTag: 512d7c6a-1d53-4692-a6af-c60b35375a58
+		summarizeBy: sum
+		sourceColumn: Countries paying 15%+ of exports
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Countries started missing payments'
+		dataType: int64
+		formatString: 0
+		lineageTag: d6830088-dd87-4311-a23d-bc476516f56e
+		summarizeBy: sum
+		sourceColumn: Countries started missing payments
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Yearly = m
+		mode: import
+		source =
+				let
+				  Source = Excel.Workbook(File.Contents("\\192.168.100.69\world debt analysis\capstone\datasets\powerbi_data.xlsx"), null, true),
+				  #"Navigation 1" = Source{[Item = "Yearly", Kind = "Sheet"]}[Data],
+				  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"Year", Int64.Type}, {"Shock", type text}, {"Typical debt (% of GNI)", type number}, {"Typical debt payments (% of exports)", type number}, {"Typical economy growth (%)", type number}, {"Typical interest growth (%)", type number}, {"Total debt ($tn)", type number}, {"Debt forgiven ($bn)", type number}, {"Overdue debt ($bn)", type number}, {"Countries paying 15%+ of exports", Int64.Type}, {"Countries started missing payments", Int64.Type}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

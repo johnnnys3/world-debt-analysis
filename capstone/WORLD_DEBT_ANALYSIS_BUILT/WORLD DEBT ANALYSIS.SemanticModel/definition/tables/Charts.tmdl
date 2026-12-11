@@ -1,0 +1,57 @@
+table Charts
+	lineageTag: 7846a690-0e65-5071-95ad-a84d03f64e6e
+
+	column Chart
+		dataType: string
+		lineageTag: a0c23568-e3ba-5b21-9c36-2049ce61bfc7
+		summarizeBy: none
+		sourceColumn: Chart
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 16820774-4758-5fc5-bfd5-b8c3eb295e8c
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Label
+		dataType: string
+		lineageTag: dc82248f-b376-552e-b1db-01b0333e7b92
+		summarizeBy: none
+		sourceColumn: Label
+
+		annotation SummarizationSetBy = Automatic
+
+	column Part
+		dataType: string
+		lineageTag: b6ec6f72-af5a-51e5-807c-ea1925068971
+		summarizeBy: none
+		sourceColumn: Part
+
+		annotation SummarizationSetBy = Automatic
+
+	column Value
+		dataType: double
+		lineageTag: 9a7ec65d-b755-53b2-9e34-3d7e4859a5c2
+		summarizeBy: sum
+		sourceColumn: Value
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Charts = m
+		mode: import
+		source =
+				let
+				  Source = Excel.Workbook(File.Contents("\\192.168.100.69\world debt analysis\capstone\datasets\powerbi_data.xlsx"), null, true),
+				  #"Navigation 1" = Source{[Item = "Charts", Kind = "Sheet"]}[Data],
+				  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"Chart", type text}, {"Year", Int64.Type}, {"Label", type text}, {"Part", type text}, {"Value", type number}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

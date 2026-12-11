@@ -1,0 +1,66 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "d5629c7cc65e50a2917d",
+  "position": {
+    "x": 1288,
+    "y": 92,
+    "z": 5000,
+    "width": 296,
+    "height": 120,
+    "tabOrder": 5
+  },
+  "visual": {
+    "visualType": "card",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Countries"
+                        }
+                      },
+                      "Property": "Payments warning"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(Countries.Payments warning)",
+              "nativeQueryRef": "Payments warning",
+              "displayName": "Countries"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Countries that may spend 20%+ of exports on debt'"
+                }
+              }
+            },
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

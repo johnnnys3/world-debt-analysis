@@ -1,30 +1,41 @@
 # World Debt Analysis
 
-An analysis of the external debt of 120 developing countries (2000–2025) using World Bank data, plus a machine-learning early-warning model that flags which countries are likely to **start falling behind on their debt payments** in the next one to two years.
+An analysis of the external debt of 120 developing countries (2000–2025) using World Bank data, plus a machine-learning early-warning model that flags which countries are likely to **start falling behind on their debt payments** in the next one to two years. Results are shown in a Power BI dashboard and a Streamlit app.
 
 ## What's inside
 
-| Notebook | What it does |
+| File | What it does |
 |---|---|
-| [`Cleaning.ipynb`](capstone/notebooks/Cleaning.ipynb) | Cleans the raw World Bank debt data and adds historical income groups |
-| [`Main.ipynb`](capstone/notebooks/Main.ipynb) | Exploratory analysis: debt forgiveness, who owes what, debt types, regional comparisons, missed payments, export burden, a Ghana case study and major shocks |
-| [`Prediction.ipynb`](capstone/notebooks/Prediction.ipynb) | Predicts missed payments 1 and 2 years ahead and builds a 2026–2027 watchlist |
+| [`notebooks/Cleaning.ipynb`](capstone/notebooks/Cleaning.ipynb) | Cleans the raw World Bank debt data and adds historical income groups |
+| [`notebooks/Main.ipynb`](capstone/notebooks/Main.ipynb) | What happened and why: debt forgiveness, who owes what, regions, missed payments, export burden, a Ghana case study, what moves together and major shocks |
+| [`notebooks/Prediction.ipynb`](capstone/notebooks/Prediction.ipynb) | Predicts missed payments 1 and 2 years ahead, adds low-savings and high-payments warnings, and builds the 2026–2027 watchlist |
+| [`app.py`](capstone/app.py) | Streamlit app: watchlist and country lookup |
+| [`export_powerbi.py`](capstone/export_powerbi.py) | Builds `datasets/powerbi_data.xlsx`, the data behind the Power BI dashboard |
+| [`build_world_debt_report.py`](capstone/build_world_debt_report.py) | Writes the 6 dashboard pages into a Power BI project |
+| [`update_monthly.py`](capstone/update_monthly.py) | Pulls fresh World Bank data, rescores countries and rebuilds the Power BI data |
+| [`POWERBI.md`](capstone/POWERBI.md) | Step-by-step guide to the Power BI dashboard |
+
+## The dashboard
+
+Six pages: **What happened**, **Who owes what**, **Why countries fall behind**, **Ghana**, **What's coming** and **What to do**. Each has a one-line takeaway, a row of headline numbers and the charts behind it.
+
+To open it: in Power BI Desktop (Windows), open `capstone/WORLD_DEBT_ANALYSIS_BUILT/WORLD DEBT ANALYSIS.pbip`, then **Home → Refresh**. The data path points to `capstone/datasets/powerbi_data.xlsx`; change it in **Transform data → Data source settings** if your folder is elsewhere. See [`POWERBI.md`](capstone/POWERBI.md).
 
 ## The prediction model
 
-- **Target:** a country's overdue share of external debt rises by 1 point or more next year (or within 2 years).
-- **Inputs:** 21 warning signs: reserves, overdue debt, debt vs economy, debt service vs exports, interest rates, past record, inflation, growth, political stability and more.
-- **Models compared:** 9, from logistic regression to tree ensembles.
-- **Fair testing:** the model and its warning cut-off are chosen on 2000–2015 only; 2016–2024 is used once, as an unseen test.
-- **Final model:** random forest + extra trees.
+- **Target:** a country's overdue share of external debt rises by 1 point or more within 2 years.
+- **Inputs:** 21 warning signs: savings (reserves), overdue debt, debt vs economy, debt payments vs exports, interest rates, past record, inflation, growth, political stability and more.
+- **Models compared:** 9, from logistic regression to tree ensembles. Final model: random forest + extra trees.
+- **Fair testing:** the model and its warning cut-off are chosen on 2000–2015 only; later years are used once, as an unseen test.
 
 | Result | Score |
 |---|---|
-| Average AUC across 5 periods (2010–2024) | **0.85** |
-| Warnings that turned out right (test years) | 26%, about 5x the 5% base rate |
-| AUC, 2 years ahead | 0.87 |
+| Average AUC across 5 test periods (2010–2023) | **0.85** |
+| Past warnings that came true | **44%**, about 5x the average |
+| Low-savings warning (reserves under 3 months of imports), AUC | 0.96 |
+| High-payments warning (debt payments over 20% of exports), AUC | 0.91 |
 
-**2026 watchlist:** Djibouti, Moldova, Burundi, Serbia, Iran, Liberia, Sri Lanka, Chad and Argentina.
+**2026–27 watchlist:** Djibouti, Moldova, Serbia, Sri Lanka, Liberia, Iran, Chad, Belize, Uzbekistan and Burundi. Djibouti, Liberia and Sri Lanka also have a low-savings warning.
 
 ## Data
 
@@ -38,6 +49,14 @@ An analysis of the external debt of 120 developing countries (2000–2025) using
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 jupyter notebook capstone/notebooks/
+```
+
+```bash
+streamlit run capstone/app.py
+```
+
+```bash
+python capstone/update_monthly.py
 ```
 
 Trained models are saved in `capstone/models/`.

@@ -1,0 +1,562 @@
+table Countries
+	lineageTag: 35fb0045-9771-4269-b8e6-fdc76895b6f1
+
+	measure 'Total debt ($tn)' = DIVIDE ( SUM ( History[Total debt ($bn)] ), 1000 )
+		formatString: 0.00
+		lineageTag: 14cc1723-e409-43b1-81f4-14361d4bb96d
+
+	measure 'Average debt (% of GNI)' = AVERAGE ( History[Debt (% of GNI)] )
+		lineageTag: 54324bd4-52ce-4427-bc45-3ac300d4b74c
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Average short-term debt (%)' = AVERAGE ( History[Short-term debt (% of debt)] )
+		lineageTag: 9182fed8-9d14-47a9-bd74-b852e11f93a8
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Lender share' = DIVIDE ( SUM ( Lenders[Owed ($bn)] ), CALCULATE ( SUM ( Lenders[Owed ($bn)] ), ALL ( Lenders[Lender] ) ) )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: d6907662-4606-4327-a1e4-4f043510585d
+
+	measure 'Debt forgiven ($bn)' = SUM ( History[Debt forgiven ($bn)] )
+		lineageTag: 998bf93b-a848-4a54-9fca-076ccbd8cfb5
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Countries started missing payments' = SUM ( History[Started missing payments (1 = yes)] )
+		formatString: 0
+		lineageTag: eaff3d67-a02c-4bc0-9457-a7ffba5c909f
+
+	measure 'Countries scored' = COUNT ( Countries[Risk 2026] )
+		formatString: 0
+		lineageTag: e0043450-d871-47a6-997b-3ac408d91c7b
+
+	measure 'Missed-payment warnings' = SUM ( Countries[Missed-payment warning] )
+		formatString: 0
+		lineageTag: 03b0625b-61e2-4afe-b3d7-28c6b3b535b7
+
+	measure 'Reserves warnings' = SUM ( Countries[Reserves warning] )
+		formatString: 0
+		lineageTag: 7a90ccf2-2ae3-4dbb-9d7b-d02e872b344f
+
+	measure 'Already behind' = CALCULATE ( COUNTROWS ( Countries ), Countries[Overdue now (%)] >= 5 )
+		formatString: 0
+		lineageTag: e3284a04-4903-47a7-bbed-5faa7ed9180a
+
+	measure 'Warnings that came true (%)' = CALCULATE ( MAX ( Countries[Past hit rate (%)] ), ALL ( Countries ), Countries[Level (by 2027)] = "High (warning)" )
+		formatString: 0
+		lineageTag: 21aa9737-2901-469c-ab35-b1b6c662c560
+
+	measure 'Times more likely than average' = DIVIDE ( [Warnings that came true (%)], 8.5 )
+		lineageTag: d608c9ca-38e4-47f8-ba75-bc82d58e6c19
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Average AUC (missed payments)' = CALCULATE ( AVERAGE ( Accuracy[AUC] ), Accuracy[Warning] = "Missed payments (by 2027)" )
+		lineageTag: 6f293dd7-c00e-46a4-a85c-1e9ad21f1b9b
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Cash saved before falling behind (%)' = CALCULATE ( MAX ( 'Before falling behind'[Typical value] ), 'Before falling behind'[Sign] = "Cash saved (% of debt)", 'Before falling behind'[Group] = "Year before missing payments" )
+		lineageTag: 655c8be0-0022-4ba6-80aa-07bbf7c11665
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Cash saved when paying normally (%)' = CALCULATE ( MAX ( 'Before falling behind'[Typical value] ), 'Before falling behind'[Sign] = "Cash saved (% of debt)", 'Before falling behind'[Group] = "Countries paying normally" )
+		lineageTag: 9ca29f05-29e4-4ac9-bfd9-449445335313
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Countries paying 15%+ of exports (2025)' = CALCULATE ( SUM ( Yearly[Countries paying 15%+ of exports] ), Yearly[Year] = 2025 )
+		formatString: 0
+		lineageTag: 4b089fbd-06ac-47bb-a386-288d1ca3927a
+
+	column Country
+		dataType: string
+		lineageTag: 377778b5-173f-417f-9d62-556a6284a5cb
+		summarizeBy: none
+		sourceColumn: Country
+
+		annotation SummarizationSetBy = Automatic
+
+	column country_code
+		dataType: string
+		lineageTag: 8ed94b0c-c44d-43c5-8238-f7e162def4ed
+		summarizeBy: none
+		sourceColumn: country_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column Region
+		dataType: string
+		lineageTag: 55ab5b5a-48d0-43e5-902c-216d57d6ec02
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Income group (2025)'
+		dataType: string
+		lineageTag: fbafaac8-d63d-40a1-a0af-dcc5681427a2
+		summarizeBy: none
+		sourceColumn: Income group (2025)
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Overdue now (%)'
+		dataType: double
+		lineageTag: 819fd83a-7a73-4816-8c27-c63b48cd6cda
+		summarizeBy: sum
+		sourceColumn: Overdue now (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Cash saved, % of debt'
+		dataType: double
+		lineageTag: c88b5ab5-68c6-4a9f-bad7-729b1710fdf8
+		summarizeBy: sum
+		sourceColumn: Cash saved, % of debt
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Debt already overdue (%)'
+		dataType: double
+		lineageTag: f36c22d3-160a-4d4c-9a80-82a2456574c5
+		summarizeBy: sum
+		sourceColumn: Debt already overdue (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Debt vs economy (% of GNI)'
+		dataType: double
+		lineageTag: f28d7977-d3c3-451b-ace0-fd5fa2078274
+		summarizeBy: sum
+		sourceColumn: Debt vs economy (% of GNI)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Exports spent on debt (%)'
+		dataType: double
+		lineageTag: c5cc5250-efa3-4564-b836-5b6372a30409
+		summarizeBy: sum
+		sourceColumn: Exports spent on debt (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Debt due within a year (%)'
+		dataType: double
+		lineageTag: 8f51a0a8-ce99-42fb-b447-4683c0dc9e11
+		summarizeBy: sum
+		sourceColumn: Debt due within a year (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Interest on new loans (%)'
+		dataType: double
+		lineageTag: eab6ec05-1ac0-45ae-bfdb-0d4c5af3ade0
+		summarizeBy: sum
+		sourceColumn: Interest on new loans (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Bond debt (%)'
+		dataType: double
+		lineageTag: 96d78171-cfe1-4d1f-a465-51e85367dc19
+		summarizeBy: sum
+		sourceColumn: Bond debt (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Cheap debt (%)'
+		dataType: double
+		lineageTag: 0df54e5c-c3a2-4c58-88f3-165d35b1b5f4
+		summarizeBy: sum
+		sourceColumn: Cheap debt (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Economy growth (%)'
+		dataType: double
+		lineageTag: 1bd488db-41b8-48d8-8c69-ffdaa66634fd
+		summarizeBy: sum
+		sourceColumn: Economy growth (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Export growth (%)'
+		dataType: double
+		lineageTag: d023103e-27fc-4c0c-89a7-77db2ebb0be3
+		summarizeBy: sum
+		sourceColumn: Export growth (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Change in cash saved, 2 yrs (%)'
+		dataType: double
+		lineageTag: 1d71045b-d9a5-4b11-8dfc-d611dd3c5af8
+		summarizeBy: sum
+		sourceColumn: Change in cash saved, 2 yrs (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Change in overdue debt, 1 yr (points)'
+		dataType: double
+		lineageTag: 7b7af3db-acee-45d6-b22e-d17a0e389264
+		summarizeBy: sum
+		sourceColumn: Change in overdue debt, 1 yr (points)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Change in debt vs economy, 2 yrs (points)'
+		dataType: double
+		lineageTag: df336afc-a2be-4d22-93d9-aa989f1e22cd
+		summarizeBy: sum
+		sourceColumn: Change in debt vs economy, 2 yrs (points)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Change in interest paid, 1 yr (%)'
+		dataType: double
+		lineageTag: d4714a7f-bb3a-42c9-8eec-811f44fe4f5e
+		summarizeBy: sum
+		sourceColumn: Change in interest paid, 1 yr (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Worst overdue, past 5 yrs (%)'
+		dataType: double
+		lineageTag: 55bad377-8650-4540-baef-f0615cac7234
+		summarizeBy: sum
+		sourceColumn: Worst overdue, past 5 yrs (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Fell behind before (1 = yes)'
+		dataType: int64
+		formatString: 0
+		lineageTag: 6f037fb0-66a2-4a92-9253-17a368e8ae6a
+		summarizeBy: sum
+		sourceColumn: Fell behind before (1 = yes)
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Inflation (%)'
+		dataType: double
+		lineageTag: 210fd479-75b3-4cd8-a242-ea8d6a192a9a
+		summarizeBy: sum
+		sourceColumn: Inflation (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Money in minus money out (% of GDP)'
+		dataType: double
+		lineageTag: bfa144e5-12b0-4170-8a82-6c0d57bee1a8
+		summarizeBy: sum
+		sourceColumn: Money in minus money out (% of GDP)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Growth after inflation (%)'
+		dataType: double
+		lineageTag: 9c1fabad-09a4-476b-a622-48dfacb47021
+		summarizeBy: sum
+		sourceColumn: Growth after inflation (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Political stability (higher = more stable)'
+		dataType: double
+		lineageTag: 18763ccd-0399-4cf4-a0da-ab0a6185b1f2
+		summarizeBy: sum
+		sourceColumn: Political stability (higher = more stable)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Budget balance (% of GDP)'
+		dataType: string
+		lineageTag: 4f6d55fd-212b-4eee-a5a6-fa2f172a262f
+		summarizeBy: none
+		sourceColumn: Budget balance (% of GDP)
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Risk 2026'
+		dataType: double
+		lineageTag: b5d9c3a5-b380-4265-b898-5fa0f5e118ce
+		summarizeBy: sum
+		sourceColumn: Risk 2026
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Risk by 2027'
+		dataType: double
+		lineageTag: 1f66bf51-0094-431f-b638-7edb978258b2
+		summarizeBy: sum
+		sourceColumn: Risk by 2027
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Level (by 2027)'
+		dataType: string
+		lineageTag: 314204e7-a432-4a1b-b1a0-c4ae9424610e
+		summarizeBy: none
+		sourceColumn: Level (by 2027)
+		sortByColumn: 'Level order'
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Past hit rate (%)'
+		dataType: int64
+		formatString: 0
+		lineageTag: 18405329-94f5-4343-b09d-381b3cdf6414
+		summarizeBy: sum
+		sourceColumn: Past hit rate (%)
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Reserves risk 2026'
+		dataType: double
+		lineageTag: 18a94da8-53d7-4756-8335-cf5375d96589
+		summarizeBy: sum
+		sourceColumn: Reserves risk 2026
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Payments risk 2026'
+		dataType: double
+		lineageTag: ca101b01-2154-44c8-9b3d-0adb5e904ae7
+		summarizeBy: sum
+		sourceColumn: Payments risk 2026
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Reserves (months of imports)'
+		dataType: double
+		lineageTag: 049ccfc8-3db7-404a-9f35-c760137fa505
+		summarizeBy: sum
+		sourceColumn: Reserves (months of imports)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Data as of'
+		dataType: string
+		lineageTag: b8484198-f867-4d98-910e-b0dd9f1c5993
+		summarizeBy: none
+		sourceColumn: Data as of
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Monthly signs updated'
+		dataType: string
+		lineageTag: 9a91672a-f2c1-461c-b015-8ef0e7eda3e1
+		summarizeBy: none
+		sourceColumn: Monthly signs updated
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Still behind by 2027 (%)'
+		dataType: int64
+		formatString: 0
+		lineageTag: f3892275-ad52-463e-9fe3-c3563707e59f
+		summarizeBy: sum
+		sourceColumn: Still behind by 2027 (%)
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Gets worse by 2027 (%)'
+		dataType: int64
+		formatString: 0
+		lineageTag: 454748e1-8957-436b-b7c8-c782ee2d0ccc
+		summarizeBy: sum
+		sourceColumn: Gets worse by 2027 (%)
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Past cases'
+		dataType: int64
+		formatString: 0
+		lineageTag: 80a39546-3b39-49e0-bac8-46a03332f98e
+		summarizeBy: sum
+		sourceColumn: Past cases
+
+		annotation SummarizationSetBy = Automatic
+
+	column Situation
+		dataType: string
+		lineageTag: f17d5a16-d574-45c2-85de-8f7bb58e1db6
+		summarizeBy: none
+		sourceColumn: Situation
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Missed-payment warning'
+		dataType: int64
+		formatString: 0
+		lineageTag: 4056a806-3ca0-4114-9927-459507c9c724
+		summarizeBy: sum
+		sourceColumn: Missed-payment warning
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Reserves warning'
+		dataType: int64
+		formatString: 0
+		lineageTag: 9b62d554-3aed-441e-8e43-9e6049504d35
+		summarizeBy: sum
+		sourceColumn: Reserves warning
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Payments warning'
+		dataType: int64
+		formatString: 0
+		lineageTag: b2eb8a27-8d27-4f92-a3bf-ef078d141998
+		summarizeBy: sum
+		sourceColumn: Payments warning
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Warnings (of 3)'
+		dataType: int64
+		formatString: 0
+		lineageTag: 46b071b0-5b26-48d5-93e2-7bbd661ceb21
+		summarizeBy: sum
+		sourceColumn: Warnings (of 3)
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Level order'
+		dataType: int64
+		formatString: 0
+		lineageTag: f7e41e00-8869-4615-96d3-3d00988eef8d
+		summarizeBy: sum
+		sourceColumn: Level order
+
+		annotation SummarizationSetBy = Automatic
+
+	column '2016–25 bond share (%)'
+		dataType: double
+		lineageTag: 531c0a75-086c-4478-a462-3721ef7070db
+		summarizeBy: sum
+		sourceColumn: 2016–25 bond share (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column '2016–25 development-lender share (%)'
+		dataType: double
+		lineageTag: e81547b1-9f41-49f5-9643-76aeb1cd5122
+		summarizeBy: sum
+		sourceColumn: 2016–25 development-lender share (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column '2016–25 interest on new loans (%)'
+		dataType: double
+		lineageTag: bf82a466-f867-4e7e-8163-618806e25669
+		summarizeBy: sum
+		sourceColumn: 2016–25 interest on new loans (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column '2016–25 debt payments (% of exports)'
+		dataType: double
+		lineageTag: 105c33c2-8e68-4d22-80a7-ccd2245f5362
+		summarizeBy: sum
+		sourceColumn: 2016–25 debt payments (% of exports)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column '2016–25 debt (% of GNI)'
+		dataType: double
+		lineageTag: 83c996c1-d408-4b5a-9e68-c4a65e8b1db2
+		summarizeBy: sum
+		sourceColumn: 2016–25 debt (% of GNI)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column '2016–25 reserves (% of debt)'
+		dataType: double
+		lineageTag: c1f89f77-a20b-4c7c-bff8-c6dc9a58d83f
+		summarizeBy: sum
+		sourceColumn: 2016–25 reserves (% of debt)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition Countries = m
+		mode: import
+		source =
+				let
+				  Source = Excel.Workbook(File.Contents("\\192.168.100.69\world debt analysis\capstone\datasets\powerbi_data.xlsx"), null, true),
+				  #"Navigation 1" = Source{[Item = "Countries", Kind = "Sheet"]}[Data],
+				  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"Country", type text}, {"country_code", type text}, {"Region", type text}, {"Income group (2025)", type text}, {"Overdue now (%)", type number}, {"Cash saved, % of debt", type number}, {"Debt already overdue (%)", type number}, {"Debt vs economy (% of GNI)", type number}, {"Exports spent on debt (%)", type number}, {"Debt due within a year (%)", type number}, {"Interest on new loans (%)", type number}, {"Bond debt (%)", type number}, {"Cheap debt (%)", type number}, {"Economy growth (%)", type number}, {"Export growth (%)", type number}, {"Change in cash saved, 2 yrs (%)", type number}, {"Change in overdue debt, 1 yr (points)", type number}, {"Change in debt vs economy, 2 yrs (points)", type number}, {"Change in interest paid, 1 yr (%)", type number}, {"Worst overdue, past 5 yrs (%)", type number}, {"Fell behind before (1 = yes)", Int64.Type}, {"Inflation (%)", type number}, {"Money in minus money out (% of GDP)", type number}, {"Growth after inflation (%)", type number}, {"Political stability (higher = more stable)", type number}, {"Risk 2026", type number}, {"Risk by 2027", type number}, {"Level (by 2027)", type text}, {"Past hit rate (%)", Int64.Type}, {"Reserves risk 2026", type number}, {"Payments risk 2026", type number}, {"Reserves (months of imports)", type number}, {"Data as of", type text}, {"Monthly signs updated", type text}, {"Still behind by 2027 (%)", Int64.Type}, {"Gets worse by 2027 (%)", Int64.Type}, {"Past cases", Int64.Type}, {"Situation", type text}, {"Missed-payment warning", Int64.Type}, {"Reserves warning", Int64.Type}, {"Payments warning", Int64.Type}, {"Warnings (of 3)", Int64.Type}, {"Level order", Int64.Type}, {"2016–25 bond share (%)", type number}, {"2016–25 development-lender share (%)", type number}, {"2016–25 interest on new loans (%)", type number}, {"2016–25 debt payments (% of exports)", type number}, {"2016–25 debt (% of GNI)", type number}, {"2016–25 reserves (% of debt)", type number}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

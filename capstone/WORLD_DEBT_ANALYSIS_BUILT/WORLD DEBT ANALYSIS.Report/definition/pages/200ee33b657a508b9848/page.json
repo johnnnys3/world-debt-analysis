@@ -1,0 +1,8 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "200ee33b657a508b9848",
+  "displayName": "Who owes what",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920
+}

@@ -1,0 +1,21 @@
+relationship defe32d2-bb7e-8576-0896-1adea34e1de8
+	fromColumn: History.country_code
+	toColumn: Countries.country_code
+
+relationship 4b828155-f920-ed5d-b8dc-4f1cdae09208
+	fromColumn: Lenders.country_code
+	toColumn: Countries.country_code
+
+relationship 143d8421-c9ff-b193-4144-7a8f28fd5dc1
+	crossFilteringBehavior: bothDirections
+	fromColumn: Yearly.Year
+	toColumn: Years.Year
+
+relationship cceb64fa-b75f-4eaf-c631-16998409189e
+	fromColumn: Lenders.Year
+	toColumn: Years.Year
+
+relationship 7f993053-43a9-3ec9-4de4-1950165da190
+	fromColumn: History.Year
+	toColumn: Years.Year
+

@@ -2,3 +2,7 @@
 __pycache__/
 .ipynb_checkpoints/
 ~$*
+.claude/
+# Power BI project: machine-specific settings and the local data copy (rebuilt by Home -> Refresh)
+**/.pbi/localSettings.json
+**/.pbi/cache.abf

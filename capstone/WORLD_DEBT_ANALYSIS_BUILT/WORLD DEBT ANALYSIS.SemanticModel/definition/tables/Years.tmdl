@@ -1,0 +1,21 @@
+table Years
+	lineageTag: 5b28a0ab-1ac3-4db7-b8ca-5a23ee0d24da
+
+	column Year
+		formatString: 0
+		lineageTag: 72eb5a8c-9d68-412c-a8b0-778790363fc5
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: History[Year]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Years = calculated
+		mode: import
+		source = ```
+				DISTINCT ( History[Year] )
+				
+				```
+
+	annotation PBI_Id = de7ba581fd9c4eb7a3ee077c943ecb92
+

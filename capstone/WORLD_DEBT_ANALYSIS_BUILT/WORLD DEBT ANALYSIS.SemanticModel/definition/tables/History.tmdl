@@ -1,0 +1,328 @@
+table History
+	lineageTag: 3d1c29eb-6972-4ea2-b27e-8ada26680b29
+
+	column country_code
+		dataType: string
+		lineageTag: 3a33171c-0487-4333-b267-0a95542235db
+		summarizeBy: none
+		sourceColumn: country_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column Country
+		dataType: string
+		lineageTag: 41c107d2-fb6f-4fa2-a401-93e2ba754715
+		summarizeBy: none
+		sourceColumn: Country
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 88371f23-c7da-48ce-8567-8a3461ac2434
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Income group (that year)'
+		dataType: string
+		lineageTag: b6667538-7b62-4e0f-b797-6a66bd72f1bc
+		summarizeBy: none
+		sourceColumn: Income group (that year)
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Total debt ($bn)'
+		dataType: double
+		lineageTag: 97bb356e-1672-48d2-b058-d9e0dec19692
+		summarizeBy: sum
+		sourceColumn: Total debt ($bn)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Government debt ($bn)'
+		dataType: double
+		lineageTag: a6f9d396-bfd2-4ff7-925f-210cf41b72c5
+		summarizeBy: sum
+		sourceColumn: Government debt ($bn)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Company debt ($bn)'
+		dataType: double
+		lineageTag: f6be57db-0f2a-42b2-a94e-a88262d2acda
+		summarizeBy: sum
+		sourceColumn: Company debt ($bn)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Short-term debt ($bn)'
+		dataType: double
+		lineageTag: 5f9b2f19-f356-4b00-a429-b3fb62606e64
+		summarizeBy: sum
+		sourceColumn: Short-term debt ($bn)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Debt payments ($bn)'
+		dataType: double
+		lineageTag: a4286b7f-a9d9-4023-9530-58501697eb6d
+		summarizeBy: sum
+		sourceColumn: Debt payments ($bn)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Interest paid ($bn)'
+		dataType: double
+		lineageTag: 056dcfa1-da00-40e0-8231-fcbefec81772
+		summarizeBy: sum
+		sourceColumn: Interest paid ($bn)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Overdue debt ($bn)'
+		dataType: double
+		lineageTag: 0463f460-bcd4-460f-b708-2cd3f4f7a133
+		summarizeBy: sum
+		sourceColumn: Overdue debt ($bn)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Debt forgiven ($bn)'
+		dataType: double
+		lineageTag: c80db857-6a25-4592-950d-a602325cce3d
+		summarizeBy: sum
+		sourceColumn: Debt forgiven ($bn)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Reserves ($bn)'
+		dataType: double
+		lineageTag: e9caf467-b215-4c51-a421-f5bc04a55f5e
+		summarizeBy: sum
+		sourceColumn: Reserves ($bn)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Exports ($bn)'
+		dataType: double
+		lineageTag: 39099c96-1dfc-4e4b-8cdf-1d7d39fbdda9
+		summarizeBy: sum
+		sourceColumn: Exports ($bn)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'GNI ($bn)'
+		dataType: double
+		lineageTag: a754c3b5-c7e9-4381-b4d8-804638cd0d00
+		summarizeBy: sum
+		sourceColumn: GNI ($bn)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Debt (% of GNI)'
+		dataType: double
+		lineageTag: ae867db2-3cdd-4fbf-90ae-11f76db489ea
+		summarizeBy: sum
+		sourceColumn: Debt (% of GNI)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Government debt (% of GNI)'
+		dataType: double
+		lineageTag: 3b023b22-8fc3-41b4-b65c-f8446fd5262f
+		summarizeBy: sum
+		sourceColumn: Government debt (% of GNI)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Company debt (% of GNI)'
+		dataType: double
+		lineageTag: a9f80c9f-0023-4e1f-bfb4-6da36203e09e
+		summarizeBy: sum
+		sourceColumn: Company debt (% of GNI)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Debt payments (% of exports)'
+		dataType: double
+		lineageTag: b616b027-1113-4a11-bde3-c86036eccb5f
+		summarizeBy: sum
+		sourceColumn: Debt payments (% of exports)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Overdue (% of debt)'
+		dataType: double
+		lineageTag: 39d27f4f-41ed-4bce-b1ca-bcf1aba7b29b
+		summarizeBy: sum
+		sourceColumn: Overdue (% of debt)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Reserves (% of debt)'
+		dataType: double
+		lineageTag: 0ff3c1c5-0d4b-4e6b-bbff-bb17def0887d
+		summarizeBy: sum
+		sourceColumn: Reserves (% of debt)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Reserves (months of imports)'
+		dataType: double
+		lineageTag: 93ab1c4b-1323-40f9-a0c5-e4b2cba7706a
+		summarizeBy: sum
+		sourceColumn: Reserves (months of imports)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Short-term debt (% of debt)'
+		dataType: double
+		lineageTag: 63b18899-168e-4a4f-b849-cebb48c26ce1
+		summarizeBy: sum
+		sourceColumn: Short-term debt (% of debt)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Cheap debt (% of debt)'
+		dataType: double
+		lineageTag: 71f0086f-30b0-438a-8b24-c4f17cbb990f
+		summarizeBy: sum
+		sourceColumn: Cheap debt (% of debt)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Interest on new loans (%)'
+		dataType: double
+		lineageTag: 0135a6dc-ff25-4f94-9977-1e2a4d1962a5
+		summarizeBy: sum
+		sourceColumn: Interest on new loans (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Economy growth (%)'
+		dataType: double
+		lineageTag: 9c5a766e-f2e4-4977-a8f4-99f08591f8a7
+		summarizeBy: sum
+		sourceColumn: Economy growth (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Inflation (%)'
+		dataType: double
+		lineageTag: 26a96c9f-bbd4-4ff7-9085-453de1302a7b
+		summarizeBy: sum
+		sourceColumn: Inflation (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Growth after inflation (%)'
+		dataType: double
+		lineageTag: 87a9fb37-a03e-423a-be87-e29593bae8cb
+		summarizeBy: sum
+		sourceColumn: Growth after inflation (%)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Money in minus money out (% of GDP)'
+		dataType: double
+		lineageTag: 3ee89d7e-66f8-4888-9ced-71c66114ce8f
+		summarizeBy: sum
+		sourceColumn: Money in minus money out (% of GDP)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Budget balance (% of GDP)'
+		dataType: double
+		lineageTag: 342b0151-09a6-4116-af97-2e6156f29774
+		summarizeBy: sum
+		sourceColumn: Budget balance (% of GDP)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Political stability'
+		dataType: double
+		lineageTag: 746f339f-4b8d-4a0e-ab4f-d17e511fd79b
+		summarizeBy: sum
+		sourceColumn: Political stability
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Started missing payments (1 = yes)'
+		dataType: int64
+		formatString: 0
+		lineageTag: 376704de-7961-4354-9b80-140923c50131
+		summarizeBy: sum
+		sourceColumn: Started missing payments (1 = yes)
+
+		annotation SummarizationSetBy = Automatic
+
+	partition History = m
+		mode: import
+		source =
+				let
+				  Source = Excel.Workbook(File.Contents("\\192.168.100.69\world debt analysis\capstone\datasets\powerbi_data.xlsx"), null, true),
+				  #"Navigation 1" = Source{[Item = "History", Kind = "Sheet"]}[Data],
+				  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"country_code", type text}, {"Country", type text}, {"Year", Int64.Type}, {"Income group (that year)", type text}, {"Total debt ($bn)", type number}, {"Government debt ($bn)", type number}, {"Company debt ($bn)", type number}, {"Short-term debt ($bn)", type number}, {"Debt payments ($bn)", type number}, {"Interest paid ($bn)", type number}, {"Overdue debt ($bn)", type number}, {"Debt forgiven ($bn)", type number}, {"Reserves ($bn)", type number}, {"Exports ($bn)", type number}, {"GNI ($bn)", type number}, {"Debt (% of GNI)", type number}, {"Government debt (% of GNI)", type number}, {"Company debt (% of GNI)", type number}, {"Debt payments (% of exports)", type number}, {"Overdue (% of debt)", type number}, {"Reserves (% of debt)", type number}, {"Reserves (months of imports)", type number}, {"Short-term debt (% of debt)", type number}, {"Cheap debt (% of debt)", type number}, {"Interest on new loans (%)", type number}, {"Economy growth (%)", type number}, {"Inflation (%)", type number}, {"Growth after inflation (%)", type number}, {"Money in minus money out (% of GDP)", type number}, {"Budget balance (% of GDP)", type number}, {"Political stability", type number}, {"Started missing payments (1 = yes)", Int64.Type}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

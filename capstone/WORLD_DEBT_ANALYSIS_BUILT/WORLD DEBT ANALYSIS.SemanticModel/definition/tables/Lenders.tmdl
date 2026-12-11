@@ -1,0 +1,51 @@
+table Lenders
+	lineageTag: a971e5fe-8ae8-46ba-910b-2a274cb281be
+
+	column country_code
+		dataType: string
+		lineageTag: 6858ca0f-3729-4b56-8c26-9d2610021aac
+		summarizeBy: none
+		sourceColumn: country_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 4e794a1f-bc07-478e-8908-b8b9ba81353c
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Lender
+		dataType: string
+		lineageTag: e8bd9976-f33c-4480-8087-0009400fc5e6
+		summarizeBy: none
+		sourceColumn: Lender
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Owed ($bn)'
+		dataType: double
+		lineageTag: af489155-bce2-4e56-bb5e-7dd02038b555
+		summarizeBy: sum
+		sourceColumn: Owed ($bn)
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition Lenders = m
+		mode: import
+		source =
+				let
+				  Source = Excel.Workbook(File.Contents("\\192.168.100.69\world debt analysis\capstone\datasets\powerbi_data.xlsx"), null, true),
+				  #"Navigation 1" = Source{[Item = "Lenders", Kind = "Sheet"]}[Data],
+				  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"country_code", type text}, {"Year", Int64.Type}, {"Lender", type text}, {"Owed ($bn)", type number}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

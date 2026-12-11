@@ -1,0 +1,42 @@
+table 'Before falling behind'
+	lineageTag: dff1faad-9bd2-4917-8be4-dd33a108e002
+
+	column Sign
+		dataType: string
+		lineageTag: d9877664-769b-49ca-96c3-ef447e325c7c
+		summarizeBy: none
+		sourceColumn: Sign
+
+		annotation SummarizationSetBy = Automatic
+
+	column Group
+		dataType: string
+		lineageTag: 6194e6c4-333a-4bdd-a53b-14b4dd516537
+		summarizeBy: none
+		sourceColumn: Group
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Typical value'
+		dataType: double
+		lineageTag: 4e95fdaa-99b3-4074-8878-197f75f41331
+		summarizeBy: sum
+		sourceColumn: Typical value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition 'Before falling behind' = m
+		mode: import
+		source =
+				let
+				  Source = Excel.Workbook(File.Contents("\\192.168.100.69\world debt analysis\capstone\datasets\powerbi_data.xlsx"), null, true),
+				  #"Navigation 1" = Source{[Item = "Before falling behind", Kind = "Sheet"]}[Data],
+				  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"Sign", type text}, {"Group", type text}, {"Typical value", type number}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

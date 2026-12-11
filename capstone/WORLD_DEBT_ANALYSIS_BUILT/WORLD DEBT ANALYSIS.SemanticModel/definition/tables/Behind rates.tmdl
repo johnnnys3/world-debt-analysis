@@ -1,0 +1,59 @@
+table 'Behind rates'
+	lineageTag: 73caede7-a21f-46c8-91f8-73f768655632
+
+	column band
+		dataType: string
+		lineageTag: 37c70866-f3ed-4d6d-9b30-e38eee9d8224
+		summarizeBy: none
+		sourceColumn: band
+
+		annotation SummarizationSetBy = Automatic
+
+	column trend
+		dataType: string
+		lineageTag: 696cd45b-cc6f-457d-b885-8b433bb15805
+		summarizeBy: none
+		sourceColumn: trend
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Past cases'
+		dataType: int64
+		formatString: 0
+		lineageTag: 6f5ee917-c53b-4538-ada6-52a15388e356
+		summarizeBy: sum
+		sourceColumn: Past cases
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Still behind 2 yrs later (%)'
+		dataType: int64
+		formatString: 0
+		lineageTag: a43aff0a-d691-4a23-85bf-832fd47104a2
+		summarizeBy: sum
+		sourceColumn: Still behind 2 yrs later (%)
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Got worse (%)'
+		dataType: int64
+		formatString: 0
+		lineageTag: 65df7b23-c4f8-45bc-a187-d9be6d148a62
+		summarizeBy: sum
+		sourceColumn: Got worse (%)
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Behind rates' = m
+		mode: import
+		source =
+				let
+				  Source = Excel.Workbook(File.Contents("\\192.168.100.69\world debt analysis\capstone\datasets\powerbi_data.xlsx"), null, true),
+				  #"Navigation 1" = Source{[Item = "Behind rates", Kind = "Sheet"]}[Data],
+				  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"band", type text}, {"trend", type text}, {"Past cases", Int64.Type}, {"Still behind 2 yrs later (%)", Int64.Type}, {"Got worse (%)", Int64.Type}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

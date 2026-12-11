@@ -1,0 +1,139 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 1574.8374859820658,
+            "y": 0
+          },
+          "nodeIndex": "Accuracy",
+          "nodeLineageTag": "9c9a6cad-4a3a-4fc4-92f1-838c3cfeb586",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 1
+        },
+        {
+          "location": {
+            "x": 1916.8374859820658,
+            "y": 13.16195444992502
+          },
+          "nodeIndex": "Before falling behind",
+          "nodeLineageTag": "dff1faad-9bd2-4917-8be4-dd33a108e002",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 2
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": -50
+          },
+          "nodeIndex": "Behind rates",
+          "nodeLineageTag": "73caede7-a21f-46c8-91f8-73f768655632",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 3
+        },
+        {
+          "location": {
+            "x": 196.21543726788218,
+            "y": 321.7781901461608
+          },
+          "nodeIndex": "Countries",
+          "nodeLineageTag": "35fb0045-9771-4269-b8e6-fdc76895b6f1",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 8
+        },
+        {
+          "location": {
+            "x": 618.77865236709522,
+            "y": 210.92181398521444
+          },
+          "nodeIndex": "Ghana vs peers",
+          "nodeLineageTag": "81cc2a82-c21a-4777-85fd-1b2eafb78247",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 4
+        },
+        {
+          "location": {
+            "x": 1072.8694059232666,
+            "y": 328.313726527906
+          },
+          "nodeIndex": "History",
+          "nodeLineageTag": "3d1c29eb-6972-4ea2-b27e-8ada26680b29",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 5
+        },
+        {
+          "location": {
+            "x": 1016.593752549864,
+            "y": 935.25653719819843
+          },
+          "nodeIndex": "Lenders",
+          "nodeLineageTag": "a971e5fe-8ae8-46ba-910b-2a274cb281be",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 6
+        },
+        {
+          "location": {
+            "x": 2018.837485982066,
+            "y": 600.32390889985
+          },
+          "nodeIndex": "Yearly",
+          "nodeLineageTag": "ad407c31-bfca-4017-962a-59636cc996d6",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 7
+        },
+        {
+          "location": {
+            "x": 1574.8374859820658,
+            "y": 343.161954449925
+          },
+          "nodeIndex": "Years",
+          "nodeLineageTag": "5b28a0ab-1ac3-4db7-b8ca-5a23ee0d24da",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 9
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 50,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}
