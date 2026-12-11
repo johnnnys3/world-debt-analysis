@@ -1,16 +1,16 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "887d67c5c33052b88be3",
+  "name": "b3ec85a8c20c51028b5e",
   "position": {
-    "x": 970,
+    "x": 1285,
     "y": 656,
-    "z": 10000,
-    "width": 453,
+    "z": 11000,
+    "width": 611,
     "height": 404,
-    "tabOrder": 10
+    "tabOrder": 11
   },
   "visual": {
-    "visualType": "scatterChart",
+    "visualType": "clusteredColumnChart",
     "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
@@ -21,40 +21,16 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Countries"
+                      "Entity": "Yearly"
                     }
                   },
-                  "Property": "Country"
+                  "Property": "Year"
                 }
               },
-              "queryRef": "Countries.Country",
-              "nativeQueryRef": "Country",
-              "displayName": "Country",
+              "queryRef": "Yearly.Year",
+              "nativeQueryRef": "Year",
+              "displayName": "Year",
               "active": true
-            }
-          ]
-        },
-        "X": {
-          "projections": [
-            {
-              "field": {
-                "Aggregation": {
-                  "Expression": {
-                    "Column": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "Countries"
-                        }
-                      },
-                      "Property": "2016–25 debt (% of GNI)"
-                    }
-                  },
-                  "Function": 0
-                }
-              },
-              "queryRef": "Sum(Countries.2016–25 debt (% of GNI))",
-              "nativeQueryRef": "2016–25 debt (% of GNI)",
-              "displayName": "Debt vs economy (%)"
             }
           ]
         },
@@ -67,21 +43,59 @@
                     "Column": {
                       "Expression": {
                         "SourceRef": {
-                          "Entity": "Countries"
+                          "Entity": "Yearly"
                         }
                       },
-                      "Property": "2016–25 reserves (% of debt)"
+                      "Property": "Typical interest growth (%)"
                     }
                   },
                   "Function": 0
                 }
               },
-              "queryRef": "Sum(Countries.2016–25 reserves (% of debt))",
-              "nativeQueryRef": "2016–25 reserves (% of debt)",
-              "displayName": "Savings vs debt (%)"
+              "queryRef": "Sum(Yearly.Typical interest growth (%))",
+              "nativeQueryRef": "Typical interest growth (%)",
+              "displayName": "Typical interest growth (%)"
+            }
+          ]
+        },
+        "Series": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Yearly"
+                    }
+                  },
+                  "Property": "Shock"
+                }
+              },
+              "queryRef": "Yearly.Shock",
+              "nativeQueryRef": "Shock",
+              "displayName": "Shock",
+              "active": true
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Yearly"
+                  }
+                },
+                "Property": "Year"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": false
       }
     },
     "visualContainerObjects": {
@@ -91,7 +105,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Countries with more debt have less savings to cover it'"
+                  "Value": "'Crises make it worse: interest bills jumped after them (yearly change, %)'"
                 }
               }
             },

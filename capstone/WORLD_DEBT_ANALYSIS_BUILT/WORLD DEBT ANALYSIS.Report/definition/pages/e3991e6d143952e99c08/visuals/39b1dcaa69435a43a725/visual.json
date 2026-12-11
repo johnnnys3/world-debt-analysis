@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "10 countries get a warning that they may start missing payments. In the past, 44% of such warnings came true, about 5 times the average. Djibouti, Liberia and Sri Lanka also have a warning about low savings.",
+                    "value": "10 countries get a warning that they may start missing payments. In the past, 44% of such warnings came true, about 5 times the average. Djibouti and Liberia also have a low-savings warning, and Sri Lanka a high-debt-payments warning.",
                     "textStyle": {
                       "fontSize": "11pt"
                     }

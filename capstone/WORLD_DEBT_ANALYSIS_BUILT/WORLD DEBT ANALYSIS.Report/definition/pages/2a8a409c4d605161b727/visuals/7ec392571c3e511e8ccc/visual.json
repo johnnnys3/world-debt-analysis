@@ -1,16 +1,16 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "5ec1daf79a295c0d9a72",
+  "name": "7ec392571c3e511e8ccc",
   "position": {
-    "x": 24,
+    "x": 970,
     "y": 232,
-    "z": 5000,
-    "width": 611,
+    "z": 7000,
+    "width": 453,
     "height": 404,
-    "tabOrder": 5
+    "tabOrder": 7
   },
   "visual": {
-    "visualType": "clusteredBarChart",
+    "visualType": "clusteredColumnChart",
     "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
@@ -29,7 +29,7 @@
               },
               "queryRef": "Charts.Label",
               "nativeQueryRef": "Label",
-              "displayName": "Name",
+              "displayName": "Debt compared with the economy",
               "active": true
             }
           ]
@@ -54,7 +54,7 @@
               },
               "queryRef": "Sum(Charts.Value)",
               "nativeQueryRef": "Value",
-              "displayName": "Value"
+              "displayName": "Savings vs debt (%)"
             }
           ]
         }
@@ -90,7 +90,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Countries furthest behind: share of debt overdue, 2025 (%)'"
+                  "Value": "'Step 3: the more a country owes, the less savings it has to cover the debt'"
                 }
               }
             },
@@ -109,7 +109,7 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "cadc3f2d8a525522b489",
+        "name": "eaf73a05571659d49e2b",
         "field": {
           "Column": {
             "Expression": {
@@ -150,7 +150,7 @@
                     [
                       {
                         "Literal": {
-                          "Value": "'Top 10 missing payments: overdue 2025'"
+                          "Value": "'Savings by debt level'"
                         }
                       }
                     ]

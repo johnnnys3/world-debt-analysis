@@ -68,6 +68,10 @@ def load_history():
     debt = pd.read_csv(HERE / 'datasets/debt_cleaned.csv').sort_values(['country', 'year'])
     extra = pd.read_csv(HERE / 'datasets/world_bank_extra.csv')
     debt = debt.merge(extra, on=['country_code', 'year'], how='left')
+    # World Bank records Mali's 2016-17 reserves at ~20x its whole economy: a recording error, so drop it.
+    # ponytail: 5x GNI catches only that; real big savers (Lebanon, Botswana, Algeria) sit near 1x.
+    bad = debt['foreign_reserves_usd'] > 5 * debt['gni_usd']
+    debt.loc[bad, ['foreign_reserves_usd', 'reserves_pct_of_debt', 'reserves_months_of_imports']] = np.nan
     debt['unpaid_usd'] = debt['unpaid_principal_usd'] + debt['unpaid_interest_usd']
     debt['unpaid_pct_of_debt'] = debt['unpaid_usd'] / debt['total_external_debt_usd'] * 100
     by = debt.groupby('country')
@@ -252,6 +256,20 @@ def charts_table(debt):
     for col, name in {'debt_pct_of_gni': 'Debt size (% of GNI)', 'debt_payments_pct_of_exports': '% of exports spent on debt',
                       'unpaid_pct_of_debt': '% of debt overdue'}.items():
         add('Ghana and peers 2023–25', peers[col], part=name)
+
+    # Main.ipynb Part 9 as grouped bars: countries grouped by one thing, typical (median) value of another, 2016-2025.
+    # ponytail: each pattern rises or falls steadily, so sorting bars by value keeps the groups in order.
+    per_country = debt[debt['year'] >= 2016].groupby('country')
+    totals = per_country[['bond_debt_usd', 'total_external_debt_usd']].sum()
+    avg = per_country[['avg_interest_new_loans_pct', 'debt_payments_pct_of_exports', 'debt_pct_of_gni', 'reserves_pct_of_debt']].mean()
+    avg['bond'] = totals['bond_debt_usd'] / totals['total_external_debt_usd'] * 100
+    for chart, by, bins, labels, value in [
+            ('Interest by bond share', 'bond', [-1, 5, 20, 35, 101], ['Under 5%', '5–20%', '20–35%', 'Over 35%'], 'avg_interest_new_loans_pct'),
+            ('Export burden by interest', 'avg_interest_new_loans_pct', [-1, 1, 2, 3, 4, 100],
+             ['Under 1%', '1–2%', '2–3%', '3–4%', 'Over 4%'], 'debt_payments_pct_of_exports'),
+            ('Savings by debt level', 'debt_pct_of_gni', [0, 30, 50, 70, 100, 10000],
+             ['Under 30%', '30–50%', '50–70%', '70–100%', 'Over 100%'], 'reserves_pct_of_debt')]:
+        add(chart, avg.groupby(pd.cut(avg[by], bins, labels=labels), observed=True)[value].median())
 
     # Headline numbers for the dashboard's card row (Chart = 'KPI', Label = card name)
     by_year = debt.groupby('year')

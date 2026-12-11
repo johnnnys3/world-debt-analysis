@@ -202,41 +202,39 @@ def page_specs():
         bars('Region: who borrowed', g[4], part=True, kind='barChart') | {'title': 'By region: government vs company debt (%)'},
     ]))
 
-    # ----- 3. Why countries fall behind: diagnostic (Main.ipynb Parts 6, 7, 9, 10) -----
-    k, g = cards_row(4), charts_rows(3, 4)
-    overdue_years = chart('Top 10 missing payments: overdue over time', type='clusteredBarChart', pos=g[1],
-                          title='The same countries before, during and after COVID (% of debt overdue)',
+    # ----- 3. Why countries fall behind: diagnostic as a chain of steps (Main.ipynb Parts 6, 7, 9, 10) -----
+    k, g = cards_row(4), charts_rows(4, 3)
+    step = lambda name, pos, title, x, y, ascending: chart(
+        name, type='clusteredColumnChart', pos=pos, title=title,
+        roles={'Category': [('col', 'Charts', 'Label', x)], 'Y': [('sum', 'Charts', 'Value', y)]},
+        sort=(('sum', 'Charts', 'Value'), 'Ascending' if ascending else 'Descending'))
+    overdue_years = chart('Top 10 missing payments: overdue over time', type='clusteredBarChart', pos=g[5],
+                          title='Most of them got worse after COVID (% of debt overdue in 2016, 2020, 2025)',
                           roles={'Category': [('col', 'Charts', 'Label', 'Country')], 'Y': [('sum', 'Charts', 'Value', 'Overdue (%)')],
                                  'Series': [('col', 'Charts', 'Year')]},
                           sort=(('sum', 'Charts', 'Value'), 'Descending'))
     overdue_years['where'][('Charts', 'Year')] = [2016, 2020, 2025]
-    scatter = [{'type': 'scatterChart', 'title': title, 'pos': p,
-                'roles': {'Category': [C + ('Country',)], 'X': [('sum', 'Countries', x, xl)], 'Y': [('sum', 'Countries', y, yl)]}}
-               for (x, xl, y, yl, title), p in zip([
-                   ('2016–25 bond share (%)', 'Borrowed from bond investors (%)', '2016–25 interest on new loans (%)', 'Interest rate on new loans (%)',
-                    'Borrowing from bond investors means paying more interest'),
-                   ('2016–25 interest on new loans (%)', 'Interest rate on new loans (%)', '2016–25 debt payments (% of exports)', 'Export earnings spent on debt (%)',
-                    'Higher interest means more export earnings go on debt'),
-                   ('2016–25 debt (% of GNI)', 'Debt vs economy (%)', '2016–25 reserves (% of debt)', 'Savings vs debt (%)',
-                    'Countries with more debt have less savings to cover it')], g[3:6])]
     pages.append(('why', 'Why countries fall behind', [
-        header('Why do countries fall behind on payments?',
-               'They run out of savings first: the year before missing payments, savings covered 14% of debt vs 36% for countries paying on time. '
-               'Borrowing from bond investors costs more, and higher interest eats more of what a country earns from exports. Each dot below is one country.'),
+        header('Why countries fall behind: expensive debt eats export earnings, then savings run out',
+               'Read the top row left to right. Each bar is a group of countries (2016–2025 averages, typical country in each group). '
+               'The bottom row shows who is behind now, and how crises make it worse.'),
         kpi('Cash before falling behind (% of debt)', k[0], 'Savings vs debt, year before missing payments (%)'),
         kpi('Cash when paying normally (% of debt)', k[1], 'Savings vs debt, countries paying on time (%)'),
         kpi('Countries that started missing payments (2016–24)', k[2], 'Countries that started missing payments, 2016–24'),
         kpi('Debt overdue, 2025 ($bn)', k[3], 'Overdue payments, 2025 ($ billion)'),
-        bars('Top 10 missing payments: overdue 2025', g[0]) | {'title': 'Countries furthest behind: share of debt overdue, 2025 (%)'},
+        step('Interest by bond share', g[0], 'Step 1: the more a country borrows from bond investors, the more interest it pays',
+             'Share of debt from bond investors', 'Interest rate on new loans (%)', True),
+        step('Export burden by interest', g[1], 'Step 2: the higher the interest, the more export earnings go on repaying debt',
+             'Interest rate on new loans', 'Export earnings spent on debt (%)', True),
+        step('Savings by debt level', g[2], 'Step 3: the more a country owes, the less savings it has to cover the debt',
+             'Debt compared with the economy', 'Savings vs debt (%)', False),
+        {'type': 'clusteredColumnChart', 'title': 'Step 4: savings run out, payments stop (savings vs debt, %)', 'pos': g[3],
+         'roles': {'Category': [('col', 'Before falling behind', 'Group', 'Group')],
+                   'Y': [('sum', 'Before falling behind', 'Typical value', 'Savings vs debt (%)')]},
+         'where': {('Before falling behind', 'Sign'): ['Cash saved (% of debt)']}},
+        bars('Top 10 missing payments: overdue 2025', g[4]) | {'title': 'Who is furthest behind now (share of debt overdue, 2025, %)'},
         overdue_years,
-        {'type': 'clusteredBarChart', 'title': 'Year before missing payments vs countries paying on time (typical values)', 'pos': g[2],
-         'roles': {'Category': [('col', 'Before falling behind', 'Sign', 'Measure')],
-                   'Y': [('sum', 'Before falling behind', 'Typical value', 'Typical value')],
-                   'Series': [('col', 'Before falling behind', 'Group', 'Group')]},
-         'where': {('Before falling behind', 'Sign'): ['Cash saved (% of debt)', 'Debt (% of GNI)', 'Debt payments (% of exports)',
-                                                       'Economy growth (%)', 'Inflation (%)']}},
-        *scatter,
-        trend('Yearly', 'Typical interest growth (%)', g[6], 'Interest bills jumped after crises: yearly change (%)',
+        trend('Yearly', 'Typical interest growth (%)', g[6], 'Crises make it worse: interest bills jumped after them (yearly change, %)',
               kind='clusteredColumnChart', series='Shock'),
     ]))
 
@@ -278,7 +276,7 @@ def page_specs():
     pages.append(('whats-coming', "What's coming", [
         header("Who may fall behind next? (2026–27)",
                '10 countries get a warning that they may start missing payments. In the past, 44% of such warnings came true, about 5 times the average. '
-               'Djibouti, Liberia and Sri Lanka also have a warning about low savings.'),
+               'Djibouti and Liberia also have a low-savings warning, and Sri Lanka a high-debt-payments warning.'),
         card(('measure', 'Countries', 'Missed-payment warnings'), 'Countries warned they may miss payments', k[0]),
         card(('measure', 'Countries', 'Warnings that came true (%)'), 'Past warnings that came true (%)', k[1]),
         card(('measure', 'Countries', 'Times more likely than average'), 'Times more likely than an average country', k[2]),

@@ -35,7 +35,7 @@ To open it: in Power BI Desktop (Windows), open `capstone/WORLD_DEBT_ANALYSIS_BU
 | Low-savings warning (reserves under 3 months of imports), AUC | 0.96 |
 | High-payments warning (debt payments over 20% of exports), AUC | 0.91 |
 
-**2026–27 watchlist:** Djibouti, Moldova, Serbia, Sri Lanka, Liberia, Iran, Chad, Belize, Uzbekistan and Burundi. Djibouti, Liberia and Sri Lanka also have a low-savings warning.
+**2026–27 watchlist:** Djibouti, Moldova, Serbia, Sri Lanka, Liberia, Iran, Chad, Belize, Uzbekistan and Burundi. Djibouti and Liberia also have a low-savings warning, and Sri Lanka a high-debt-payments warning.
 
 ## Data
 

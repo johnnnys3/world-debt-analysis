@@ -1,16 +1,16 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "9912afe691c1507082de",
+  "name": "52b11fd6142551edab46",
   "position": {
-    "x": 1285,
+    "x": 24,
     "y": 232,
-    "z": 7000,
-    "width": 611,
+    "z": 5000,
+    "width": 453,
     "height": 404,
-    "tabOrder": 7
+    "tabOrder": 5
   },
   "visual": {
-    "visualType": "clusteredBarChart",
+    "visualType": "clusteredColumnChart",
     "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
@@ -21,15 +21,15 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Before falling behind"
+                      "Entity": "Charts"
                     }
                   },
-                  "Property": "Sign"
+                  "Property": "Label"
                 }
               },
-              "queryRef": "Before falling behind.Sign",
-              "nativeQueryRef": "Sign",
-              "displayName": "Measure",
+              "queryRef": "Charts.Label",
+              "nativeQueryRef": "Label",
+              "displayName": "Share of debt from bond investors",
               "active": true
             }
           ]
@@ -43,41 +43,44 @@
                     "Column": {
                       "Expression": {
                         "SourceRef": {
-                          "Entity": "Before falling behind"
+                          "Entity": "Charts"
                         }
                       },
-                      "Property": "Typical value"
+                      "Property": "Value"
                     }
                   },
                   "Function": 0
                 }
               },
-              "queryRef": "Sum(Before falling behind.Typical value)",
-              "nativeQueryRef": "Typical value",
-              "displayName": "Typical value"
-            }
-          ]
-        },
-        "Series": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Before falling behind"
-                    }
-                  },
-                  "Property": "Group"
-                }
-              },
-              "queryRef": "Before falling behind.Group",
-              "nativeQueryRef": "Group",
-              "displayName": "Group",
-              "active": true
+              "queryRef": "Sum(Charts.Value)",
+              "nativeQueryRef": "Value",
+              "displayName": "Interest rate on new loans (%)"
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Aggregation": {
+                "Expression": {
+                  "Column": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "Charts"
+                      }
+                    },
+                    "Property": "Value"
+                  }
+                },
+                "Function": 0
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": false
       }
     },
     "visualContainerObjects": {
@@ -87,7 +90,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Year before missing payments vs countries paying on time (typical values)'"
+                  "Value": "'Step 1: the more a country borrows from bond investors, the more interest it pays'"
                 }
               }
             },
@@ -106,15 +109,15 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "7b3569dfb0ba543eb3d6",
+        "name": "1857f886cfa9553ca180",
         "field": {
           "Column": {
             "Expression": {
               "SourceRef": {
-                "Entity": "Before falling behind"
+                "Entity": "Charts"
               }
             },
-            "Property": "Sign"
+            "Property": "Chart"
           }
         },
         "type": "Categorical",
@@ -123,7 +126,7 @@
           "From": [
             {
               "Name": "f",
-              "Entity": "Before falling behind",
+              "Entity": "Charts",
               "Type": 0
             }
           ],
@@ -139,7 +142,7 @@
                             "Source": "f"
                           }
                         },
-                        "Property": "Sign"
+                        "Property": "Chart"
                       }
                     }
                   ],
@@ -147,35 +150,7 @@
                     [
                       {
                         "Literal": {
-                          "Value": "'Cash saved (% of debt)'"
-                        }
-                      }
-                    ],
-                    [
-                      {
-                        "Literal": {
-                          "Value": "'Debt (% of GNI)'"
-                        }
-                      }
-                    ],
-                    [
-                      {
-                        "Literal": {
-                          "Value": "'Debt payments (% of exports)'"
-                        }
-                      }
-                    ],
-                    [
-                      {
-                        "Literal": {
-                          "Value": "'Economy growth (%)'"
-                        }
-                      }
-                    ],
-                    [
-                      {
-                        "Literal": {
-                          "Value": "'Inflation (%)'"
+                          "Value": "'Interest by bond share'"
                         }
                       }
                     ]

@@ -20,7 +20,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Why do countries fall behind on payments?",
+                    "value": "Why countries fall behind: expensive debt eats export earnings, then savings run out",
                     "textStyle": {
                       "fontSize": "18pt",
                       "fontWeight": "bold"
@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "They run out of savings first: the year before missing payments, savings covered 14% of debt vs 36% for countries paying on time. Borrowing from bond investors costs more, and higher interest eats more of what a country earns from exports. Each dot below is one country.",
+                    "value": "Read the top row left to right. Each bar is a group of countries (2016–2025 averages, typical country in each group). The bottom row shows who is behind now, and how crises make it worse.",
                     "textStyle": {
                       "fontSize": "11pt"
                     }

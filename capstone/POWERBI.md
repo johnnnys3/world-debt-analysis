@@ -260,7 +260,7 @@ Add **Slicers**: `Countries[Region]` and `Countries[Level (by 2027)]`.
 Optional **conditional formatting**: in a table, open the field's dropdown in the Columns well → **Conditional formatting → Background color** (for example red when `Risk by 2027` ≥ 50).
 
 **Takeaway:**
-> 10 countries get a warning for 2026–27, led by Djibouti, Moldova and Serbia. In past tests, 44% of warned countries really fell behind, about 5× the average. Djibouti, Liberia and Sri Lanka also have a cash warning. The 23 countries already behind aren't scored: past countries in the same situation mostly stayed behind.
+> 10 countries get a warning for 2026–27, led by Djibouti, Moldova and Serbia. In past tests, 44% of warned countries really fell behind, about 5× the average. Djibouti and Liberia also have a low-savings warning, and Sri Lanka a high-debt-payments warning. The 23 countries already behind aren't scored: past countries in the same situation mostly stayed behind.
 
 *The model scores vary by period (AUC 0.76–0.89, 26–56% of warnings came true) but don't get worse over time.*
 
