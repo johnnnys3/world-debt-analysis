@@ -358,6 +358,13 @@ def make_visual(page_key, spec, tab):
             field, direction = spec['sort']
             query['sortDefinition'] = {'sort': [{'field': field_expr(field), 'direction': direction}], 'isDefaultSort': False}
         visual['query'] = query
+        # Year axes: pin to the data's years, or Power BI rounds the axis out to 2030
+        years = [f for f in spec['roles'].get('Category', []) if f[2] == 'Year']
+        if years:
+            first = 2010 if years[0][1] == 'Ghana vs peers' else 2000
+            visual['objects'] = {'categoryAxis': [{'properties': {
+                'start': {'expr': {'Literal': {'Value': f'{first}D'}}},
+                'end': {'expr': {'Literal': {'Value': '2025D'}}}}}]}
         visual['visualContainerObjects'] = {'title': [{'properties': {'text': text_prop(spec['title']),
                                                                        'show': {'expr': {'Literal': {'Value': 'true'}}}}}]}
     x, y, w, h = spec['pos']
