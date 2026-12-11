@@ -19,7 +19,7 @@ An analysis of the external debt of 120 developing countries (2000–2025) using
 
 Six pages: **What happened**, **Who owes what**, **Why countries fall behind**, **Ghana**, **What's coming** and **What to do**. Each has a one-line takeaway, a row of headline numbers and the charts behind it.
 
-To open it: in Power BI Desktop (Windows), open `capstone/WORLD_DEBT_ANALYSIS_BUILT/WORLD DEBT ANALYSIS.pbip`, then **Home → Refresh**. The data path points to `capstone/datasets/powerbi_data.xlsx`; change it in **Transform data → Data source settings** if your folder is elsewhere. See [`POWERBI.md`](capstone/POWERBI.md).
+To open it: in Power BI Desktop (Windows), open `capstone/WORLD_DEBT_ANALYSIS_BUILT/WORLD DEBT ANALYSIS.pbip`, then **Home → Refresh**, then **save (Ctrl+S)** so the refreshed data is kept for next time. The data path points to `capstone/datasets/powerbi_data.xlsx`; change it in **Transform data → Data source settings** if your folder is elsewhere. See [`POWERBI.md`](capstone/POWERBI.md).
 
 ## The prediction model
 

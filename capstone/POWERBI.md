@@ -25,6 +25,7 @@ Pages, in order: **1a What happened · 1b Who owes what · 2 Why · 3 What's com
    capstone/bin/python capstone/build_world_debt_report.py capstone/Archive.zip
    ```
 3. In Windows, open `capstone/WORLD_DEBT_ANALYSIS_BUILT/WORLD DEBT ANALYSIS.pbip` and click **Home → Refresh**. The first time, the refresh loads the new Charts table.
+   Then **save (Ctrl+S)**. Power BI keeps its own saved copy of the data in the project folder: if you close without saving, the next time you open it you get the old copy, and charts added since then show blank.
 4. **To get the .pbix:** in Power BI Desktop click **File → Save as**, then change the file type to **Power BI file (.pbix)**. Only Power BI Desktop can write a .pbix, so this step can't be scripted. The .pbip is the same report saved as plain files.
 
 | Page | Headline numbers | Charts | From |
@@ -290,7 +291,7 @@ Each recommendation sits next to the visual that supports it. Copy a visual from
 
 ## Updating the dashboard
 1. On the Mac, run `capstone/bin/python capstone/update_monthly.py`. It updates the scores and rewrites `powerbi_data.xlsx`. (Or run `export_powerbi.py` on its own after re-running the notebooks.)
-2. In Power BI Desktop: **Home → Refresh**.
+2. In Power BI Desktop: **Home → Refresh**, then **save (Ctrl+S)**.
 3. Save the report (**File → Save**) somewhere in Windows, for example Documents, as `World Debt.pbix`.
 
 Automatic refresh with no clicks would need the report published to the Power BI website plus a gateway running on Windows. That's a later step, not needed for the dashboard itself.
