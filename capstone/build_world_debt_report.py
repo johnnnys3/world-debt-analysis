@@ -111,8 +111,8 @@ def trend(table, y, pos, title, kind='lineChart', series=None, where=None):
             'sort': (('col', table, 'Year'), 'Ascending')}
 
 
-def card(field, title, pos):
-    return {'type': 'card', 'title': title, 'pos': pos, 'roles': {'Values': [field]}}
+def card(field, title, pos, decimals=0):
+    return {'type': 'card', 'title': title, 'pos': pos, 'roles': {'Values': [field]}, 'decimals': decimals}
 
 
 def table(fields, title, pos, where=None, sort=None):
@@ -133,8 +133,10 @@ def grid(cols, rows, top=120, gap=20, left=24, width=1872, bottom=1060):
 
 
 def kpi(label, pos, title=None):
-    """Headline-number card from the Charts table (Chart = 'KPI')."""
+    """Headline-number card from the Charts table (Chart = 'KPI'). Counts of countries show whole numbers."""
+    decimals = 0 if label.startswith('Countries') else 2 if '($tn)' in label else 1
     return {'type': 'card', 'title': title or label, 'pos': pos, 'roles': {'Values': [('sum', 'Charts', 'Value', title or label)]},
+            'decimals': decimals,
             'where': {('Charts', 'Chart'): ['KPI'], ('Charts', 'Label'): [label]}}
 
 
@@ -211,7 +213,11 @@ def page_specs():
     ]))
 
     # ----- 3. Why countries fall behind: diagnostic as a chain of steps (Main.ipynb Parts 6, 7, 9, 10) -----
-    k, g = cards_row(4), charts_rows(4, 3)
+    k = cards_row(4)
+    left_w = 1399  # three of four columns; Step 4 gets the fourth column at full height so all its bars fit
+    h = (1060 - CHARTS_TOP - 20) / 2
+    left = grid(3, 1, top=CHARTS_TOP, bottom=CHARTS_TOP + h, width=left_w) + grid(3, 1, top=CHARTS_TOP + h + 20, width=left_w)
+    g = left[:3] + [(24 + left_w + 20, CHARTS_TOP, 1872 - left_w - 20, 1060 - CHARTS_TOP)] + left[3:]
     step = lambda name, pos, title, x, y, ascending: chart(
         name, type='clusteredColumnChart', pos=pos, title=title,
         roles={'Category': [('col', 'Charts', 'Label', x)], 'Y': [('sum', 'Charts', 'Value', y)]},
@@ -224,8 +230,8 @@ def page_specs():
     overdue_years['where'][('Charts', 'Year')] = [2016, 2020, 2025]
     pages.append(('why', 'Why countries fall behind', [
         header('Why countries fall behind: expensive debt eats export earnings, then savings run out',
-               'How to read the top row: countries are sorted into groups, named under each bar. The bar height is the typical '
-               'country in that group (2016–2025 averages). Step 4 lists each country that started missing payments in 2016–2024, with its savings the year before. Read Steps 1 to 4 left to right; the bottom row shows who is behind now.'),
+               'Steps 1–3: countries grouped as named under each bar; the bar is the typical country (2016–2025). '
+               'Step 4: each country that fell behind in 2016–2024, with its savings the year before.'),
         kpi('Cash before falling behind (% of debt)', k[0], 'Savings vs debt, year before missing payments (%)'),
         kpi('Cash when paying normally (% of debt)', k[1], 'Savings vs debt, countries paying on time (%)'),
         kpi('Countries that started missing payments (2016–24)', k[2], 'Countries that started missing payments, 2016–24'),
@@ -260,11 +266,11 @@ def page_specs():
                  ('Debt payments (% of exports)', 'Export earnings spent on debt (%)', 'Ghana vs similar countries: export earnings spent on debt (%)'),
                  ('Overdue (% of debt)', 'Debt overdue (%)', 'Ghana vs similar countries: share of debt overdue (%)')], g)]
     ghana_card = lambda col, title, pos: {'type': 'card', 'title': title, 'pos': pos,
-                                          'roles': {'Values': [H(col, title)]}, 'where': dict(ghana_2025)}
+                                          'roles': {'Values': [H(col, title)]}, 'where': dict(ghana_2025), 'decimals': 1}
     pages.append(('ghana', 'Ghana', [
         header('Ghana: how it got into trouble, and where it stands now',
-               'Ghana borrowed heavily from bond investors after 2013 (none in 2005, 43% of its debt by 2022). By 2019 debt payments took 36% of its export earnings, '
-               'three times similar countries. Savings ran low and in December 2022 it stopped paying most foreign lenders. Payments look low now because they are being missed, not because Ghana is strong.'),
+               'Bond debt went from none (2005) to 43% (2022). In 2019 debt took 36% of export earnings, 3 times similar countries. '
+               'Ghana stopped paying in December 2022: low payments now mean missed payments, not strength.'),
         ghana_card('Debt (% of GNI)', 'Debt vs size of economy, 2025 (%)', k[0]),
         ghana_card('Debt payments (% of exports)', 'Export earnings spent on debt, 2025 (%)', k[1]),
         ghana_card('Overdue (% of debt)', 'Share of debt overdue, 2025 (%)', k[2]),
@@ -290,7 +296,7 @@ def page_specs():
                'Djibouti and Liberia also have a low-savings warning, and Sri Lanka a high-debt-payments warning.'),
         card(('measure', 'Countries', 'Missed-payment warnings'), 'Countries warned they may miss payments', k[0]),
         card(('measure', 'Countries', 'Warnings that came true (%)'), 'Past warnings that came true (%)', k[1]),
-        card(('measure', 'Countries', 'Times more likely than average'), 'Times more likely than an average country', k[2]),
+        card(('measure', 'Countries', 'Times more likely than average'), 'Times more likely than an average country', k[2], decimals=1),
         card(('measure', 'Countries', 'Reserves warnings'), 'Countries whose savings may run low', k[3]),
         card(('sum', 'Countries', 'Payments warning', 'Countries'), 'Countries that may spend 20%+ of exports on debt', k[4]),
         slicer(C + ('Region',), 'Region', (1604, CARDS_TOP, 292, CARDS_H)),
@@ -360,6 +366,8 @@ def make_visual(page_key, spec, tab):
             field, direction = spec['sort']
             query['sortDefinition'] = {'sort': [{'field': field_expr(field), 'direction': direction}], 'isDefaultSort': False}
         visual['query'] = query
+        if spec['type'] == 'card':
+            visual['objects'] = {'labels': [{'properties': {'labelPrecision': {'expr': {'Literal': {'Value': f"{spec.get('decimals', 1)}L"}}}}}]}
         # Year axes: pin to the data's years, or Power BI rounds the axis out to 2030
         years = [f for f in spec['roles'].get('Category', []) if f[2] == 'Year']
         if years:
