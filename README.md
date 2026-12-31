@@ -14,6 +14,7 @@ An analysis of the external debt of 120 developing countries (2000–2025) using
 | [`build_world_debt_report.py`](capstone/build_world_debt_report.py) | Writes the 6 dashboard pages into a Power BI project |
 | [`update_monthly.py`](capstone/update_monthly.py) | Pulls fresh World Bank data, rescores countries and rebuilds the Power BI data |
 | [`pipeline/`](capstone/pipeline) | The same monthly refresh as a pipeline: builds in a staging folder, checks the data, then publishes |
+| [`pipeline/yearly.py`](capstone/pipeline/yearly.py) | Downloads the yearly sources, keeps a snapshot of each change and says whether a rebuild is due |
 | [`debt_pipeline.py`](dags/debt_pipeline.py) | Airflow schedule for the pipeline |
 | [`POWERBI.md`](capstone/POWERBI.md) | Step-by-step guide to the Power BI dashboard |
 
@@ -90,11 +91,28 @@ Then start Airflow and switch on `debt_pipeline` in its web page.
 - If the Mac shuts down during `publish`, run that step again so both files match.
 - A failed run leaves its files in `capstone/staging/` so you can look at them. They are safe to delete.
 
+## Yearly downloads
+
+```bash
+cd capstone
+python -m pipeline.yearly download
+```
+
+This takes about a minute. It downloads the debt data, the five extra indicators and the income classifications, and saves each one in `capstone/snapshots/` only if its content changed. Then it lists the sources that changed since the last rebuild. If a page, a country or a whole column is missing from any source, nothing is saved. It does not yet check for single lost or unlikely values.
+
+It is not in the Airflow schedule yet, and nothing rebuilds from the snapshots yet. The dashboards still use the files in `capstone/datasets/`. Snapshots stay on this computer and are not in git.
+
 ## Tests
 
 ```bash
 pip install pytest
 python -m pytest
+```
+
+The tests use a fake World Bank. To check against the real one as well (the first of these will fail once the World Bank revises its debt figures for 2000-2025):
+
+```bash
+python -m pytest -m live
 ```
 
 The Airflow tests are skipped if Airflow is not in `~/airflow/.venv`. Set `AIRFLOW_PYTHON` to point to another install.
