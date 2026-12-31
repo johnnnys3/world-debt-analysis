@@ -14,7 +14,7 @@ An Airflow pipeline that keeps the debt dashboards current: a monthly refresh, p
 | 4. Retraining module (needs 3) | To do |
 | 5. Full flow: publish revisions, hold a new data year (needs 1, 2, 4) | To do |
 
-Tests: `.venv/bin/python -m pytest -q`, 44 passed. `-m live` checks the real World Bank: 3 passed on 31 December 2026.
+Tests: `.venv/bin/python -m pytest -q`, 46 passed. `-m live` checks the real World Bank: 3 passed on 31 December 2026.
 
 Unchecked: a Power BI refresh, and a full scheduler run since the review fixes (the three steps were re-run outside Airflow).
 

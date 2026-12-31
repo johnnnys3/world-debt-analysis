@@ -224,6 +224,31 @@ def test_two_changes_on_one_day_do_not_overwrite_each_other(home, bank):
     assert count(home)['oghist'] == 2
 
 
+@pytest.mark.parametrize('moment', ['before', 'after'])
+def test_two_downloads_in_the_same_second_keep_the_first_snapshot(home, bank, monkeypatch, moment):
+    """A whole second download runs just before or just after the first one writes its temporary file."""
+    real_write, other_run = Path.write_bytes, []
+
+    def overlapping_write(path, content):
+        if moment == 'after':
+            real_write(path, content)
+        if not other_run:
+            other_run.append('started')
+            bank.revised = {('DT.DOD.DECT.CD', 'GHA', 2025): 1.0}   # the two runs see different data
+            download(home, 1)
+            # Leave out the first run's own temporary file, which must be gone by the end.
+            other_run.append({source: {name: content for name, content in files.items() if not name.endswith('.part')}
+                              for source, files in saved(home).items()})
+        if moment == 'before':
+            real_write(path, content)
+
+    monkeypatch.setattr(Path, 'write_bytes', overlapping_write)
+    with pytest.raises(checks.CheckFailed, match='never overwritten'):
+        download(home, 1)
+    assert saved(home) == other_run[1]   # byte for byte, and no temporary files left
+    assert count(home) == {'extra': 1, 'ids': 1, 'oghist': 1}
+
+
 @pytest.mark.parametrize('fault, message', [
     ({'countries': ['EAP', 'GHA', 'KEN']}, 'LKA'),
     ({'empty_series': 'FI.RES.TOTL.CD'}, 'Reserves_USD'),

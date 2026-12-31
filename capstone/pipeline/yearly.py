@@ -11,12 +11,13 @@ import json
 import os
 import time
 import urllib.request
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pandas as pd
 
-from .checks import require
+from .checks import CheckFailed, require
 
 HOME = Path(__file__).parent.parent
 API = 'https://api.worldbank.org/v2'
@@ -192,12 +193,18 @@ def same_content(source, old, new):
     return before.keys() == after.keys() and all(before[name].equals(after[name]) for name in before)
 
 
-def write(path, content):
-    """Write under another name first, so an interrupted write never looks like a finished file."""
+def write(path, content, commit):
+    """Write under a name of its own first, so an unfinished or overlapping write never looks like a finished file.
+
+    `commit` gives the file its real name in one step: os.replace overwrites, os.link fails if the name is taken.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
-    part = path.with_name(path.name + '.part')
-    part.write_bytes(content)
-    os.replace(part, path)
+    part = path.with_name(f'{path.name}.{uuid.uuid4().hex}.part')
+    try:
+        part.write_bytes(content)
+        commit(part, path)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 def download(home, now=None):
@@ -217,8 +224,10 @@ def download(home, now=None):
         if source in before and same_content(source, before[source].read_bytes(), data):
             continue
         path = home / 'snapshots' / source / f'{now.tz_convert("UTC"):%Y%m%dT%H%M%SZ}{SUFFIX[source]}'
-        require(not path.exists(), f'{path} already exists, and snapshots are never overwritten')
-        write(path, data)
+        try:
+            write(path, data, commit=os.link)
+        except FileExistsError:   # another download started in the same second
+            raise CheckFailed(f'{path} already exists, and snapshots are never overwritten') from None
         new[source] = path
     return new
 
@@ -242,7 +251,8 @@ def changed(home):
 
 def mark_rebuilt(home, used):
     """Call after a successful rebuild, with the snapshots it read (from `latest`)."""
-    write(Path(home) / 'snapshots/rebuilt.json', json.dumps({s: Path(p).name for s, p in used.items()}, indent=2).encode())
+    record = json.dumps({s: Path(p).name for s, p in used.items()}, indent=2).encode()
+    write(Path(home) / 'snapshots/rebuilt.json', record, commit=os.replace)
 
 
 if __name__ == '__main__':
