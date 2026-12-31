@@ -1,4 +1,4 @@
-"""Monthly debt refresh. The logic is in capstone/pipeline; this file only orders and schedules the steps.
+"""Monthly debt refresh, with a yearly rebuild when the World Bank changed its yearly data. The logic is in capstone/pipeline; this file only orders and schedules the steps.
 
 Install: link this file into ~/airflow/dags (see the README).
 """
@@ -16,11 +16,20 @@ CAPSTONE = Path(__file__).resolve().parent.parent / 'capstone'
 PYTHON = os.environ.get('DEBT_PIPELINE_PYTHON', str(CAPSTONE / 'bin/python'))   # the project's Python, not Airflow's
 # One work folder per run. Airflow replaces {{ run_id }} with the id of the run (the f-string needs four braces for two).
 STAGING = f'{CAPSTONE}/staging/{{{{ run_id }}}}'
+# Not the same folder: the monthly publish deletes its own, and a held rebuild must stay to be looked at.
+YEARLY_STAGING = f'{CAPSTONE}/staging/yearly-{{{{ run_id }}}}'
 
 
 def notify_failure(context):
-    """macOS notification. The full error is in the task log."""
-    message = f"{context['task_instance'].task_id} failed. Live data was not changed. See the Airflow log."
+    notify(f"{context['task_instance'].task_id} failed. It changed no live data. See the Airflow log.")
+
+
+def notify_held(context):
+    notify('A new data year is waiting for your approval. The log of publish_yearly says what to do.')
+
+
+def notify(message):
+    """macOS notification. The full story is in the task log."""
     # The message is passed as an argument, not pasted into the script, so quotes in it cannot break anything.
     # A failed notification must not hide the real error, so nothing here may raise.
     try:
@@ -31,14 +40,15 @@ def notify_failure(context):
 
 
 # One Airflow task that runs one pipeline step. The quotes matter because the project path has spaces.
-def step(task_id, command, **options):
+def step(task_id, module, command, staging=None, **options):
     return BashOperator(task_id=task_id, cwd=str(CAPSTONE),
-                        bash_command=f'{shlex.quote(PYTHON)} -m pipeline.monthly {command} --staging "{STAGING}"', **options)
+                        bash_command=f'{shlex.quote(PYTHON)} -m pipeline.{module} {command}'
+                                     + (f' --staging "{staging}"' if staging else ''), **options)
 
 
 with DAG(
     dag_id='debt_pipeline',
-    description='Refresh the debt watchlist and the Power BI workbook with the latest World Bank monthly data',
+    description='Rebuild the debt data when the World Bank changed it, then refresh the watchlist with monthly data',
     schedule='0 9 5 * *',   # 5th of the month, 09:00 UTC
     catchup=False,          # after a gap, run only the latest missed month
     # Two runs at once could publish over each other.
@@ -47,7 +57,13 @@ with DAG(
     default_args={'retries': 0, 'on_failure_callback': notify_failure, 'execution_timeout': timedelta(minutes=30)},
     tags=['world-debt'],
 ) as dag:
-    # >> means "then". Only the download retries, because network errors often fix themselves.
-    (step('download_monthly', 'download', retries=3, retry_delay=timedelta(minutes=10))
-     >> step('build_and_check', 'build')
-     >> step('publish', 'publish'))
+    # >> means "then". Only the downloads retry, because network errors often fix themselves.
+    download = {'retries': 3, 'retry_delay': timedelta(minutes=10)}
+    # publish_yearly ends with exit code 99 when it holds a new data year. Airflow shows that as skipped, and
+    # none_failed lets the monthly refresh go on after it. The other yearly outcomes are a normal success.
+    (step('download_yearly', 'yearly', 'download', **download)
+     >> step('rebuild', 'rebuild', 'build', YEARLY_STAGING)
+     >> step('publish_yearly', 'rebuild', 'publish', YEARLY_STAGING, skip_on_exit_code=99, on_skipped_callback=notify_held)
+     >> step('download_monthly', 'monthly', 'download', STAGING, trigger_rule='none_failed', **download)
+     >> step('build_and_check', 'monthly', 'build', STAGING)
+     >> step('publish', 'monthly', 'publish', STAGING))

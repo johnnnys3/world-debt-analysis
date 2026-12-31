@@ -14,13 +14,15 @@ import pandas as pd
 
 import update_monthly
 
-from . import checks
+from . import checks, rebuild
 from .publish import publish_files
 
 # The capstone/ folder, which holds the live datasets/ and models/.
 HOME = Path(__file__).parent.parent
 # The only files this pipeline publishes: the first feeds the Streamlit app, the second feeds Power BI.
 OUTPUTS = ['datasets/watchlist_latest.csv', 'datasets/powerbi_data.xlsx']
+# Copied into staging by build(). If the live ones differ later, a yearly rebuild was published in between.
+INPUTS = [name for name in rebuild.OUTPUTS if name not in OUTPUTS]
 
 
 def download(staging):
@@ -57,6 +59,8 @@ def build(home, staging, today=None):
 def publish(home, staging):
     staging = Path(staging)
     checks.require((staging / 'CHECKED').exists(), f'{staging} has not passed the checks, or was already published')
+    checks.require(all((staging / n).read_bytes() == (Path(home) / n).read_bytes() for n in INPUTS),
+                   f'The yearly data changed after {staging} was built: build again')
     publish_files(staging, home, OUTPUTS)
     shutil.rmtree(staging, ignore_errors=True)   # the data is live: a cleanup problem is not a failed publish
 

@@ -78,6 +78,15 @@ def test_the_warning_cutoff_travels_with_the_2_year_model(result):
     assert result.models[TWO_YEARS].warning_cutoff == 0.5
 
 
+def test_the_rates_travel_with_the_2_year_model(result):
+    """The app compares warnings with the average country, so both numbers must come from the same rebuild."""
+    model, watch = result.models[TWO_YEARS], result.datasets['watchlist_2026.csv']
+    assert round(model.base_rate, 1) == 8.5   # what app.py has written in today
+    assert set(model.past_hit_rates) == {'Low', 'Medium', 'High (warning)'}
+    shown = watch.dropna(subset='Past hit rate (%)')
+    assert (shown['Level (by 2027)'].map(model.past_hit_rates) == shown['Past hit rate (%)']).all()
+
+
 def test_a_different_cutoff_reaches_every_output(result, debt, extra, monkeypatch):
     """Today's cut-off is also the old fixed value, so only another one shows that nothing is written in."""
     monkeypatch.setattr(retraining, 'choose_cutoff', lambda *args, **kwargs: 0.3)
