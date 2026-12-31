@@ -48,17 +48,18 @@ def monthly_signs(start):
     def note(cc, values, month):
         d = out.setdefault(cc, {})
         d.update(values)
-        d['as_of'] = max(d.get('as_of', month), month)
+        d['as_of'] = max(d.get('as_of', month), month)   # newest of the signs, shown in the app
 
     for cc, r in s['reserves_musd'].items():
         r = r.dropna()
         if len(r) and (r.index[-1] - 24) in r.index:   # need the same month 2 years earlier
             note(cc, {'reserves_usd': r.iloc[-1] * 1e6,
-                      'reserves_change_2y': (r.iloc[-1] / r[r.index[-1] - 24] - 1) * 100}, r.index[-1])
+                      'reserves_change_2y': (r.iloc[-1] / r[r.index[-1] - 24] - 1) * 100,
+                      'reserves_as_of': r.index[-1]}, r.index[-1])
     for cc, v in s['inflation_yoy'].items():
         v = v.dropna()
         if len(v):
-            note(cc, {'inflation_pct': v.iloc[-1]}, v.index[-1])
+            note(cc, {'inflation_pct': v.iloc[-1], 'inflation_as_of': v.index[-1]}, v.index[-1])
     return pd.DataFrame.from_dict(out, orient='index')
 
 

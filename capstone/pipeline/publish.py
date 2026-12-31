@@ -23,7 +23,11 @@ def publish_files(staged, live, names):
                 os.replace(old[n], live / n)
             else:
                 (live / n).unlink(missing_ok=True)
+        remove([*new.values(), *old.values()])   # not reached if restoring fails, so the .old copies survive
         raise
-    finally:
-        for path in [*new.values(), *old.values()]:
-            path.unlink(missing_ok=True)
+    remove(old.values())
+
+
+def remove(paths):
+    for path in paths:
+        path.unlink(missing_ok=True)

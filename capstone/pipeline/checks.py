@@ -11,16 +11,20 @@ def require(ok, message):
         raise CheckFailed(message)
 
 
+MONTHLY_SIGNS = {'reserves_usd': 'reserves_as_of', 'inflation_pct': 'inflation_as_of'}   # sign: the month it is from
+
+
 def check_monthly_signs(signs, today):
-    """One row per country: its latest monthly values and `as_of`, the month they are from."""
-    for sign in signs.columns.drop('as_of'):
-        count = signs[sign].notna().sum()
+    """One row per country: its latest monthly values and the month each one is from."""
+    for sign, month in MONTHLY_SIGNS.items():
+        count = signs[sign].notna().sum() if sign in signs else 0
         require(count >= settings.MIN_MONTHLY_COUNTRIES,
                 f'Only {count} countries have monthly {sign} (need {settings.MIN_MONTHLY_COUNTRIES})')
-    typical = signs['as_of'].sort_values().iloc[len(signs) // 2]   # not the newest: a few early reporters would hide stale data
-    age = (today - typical).n
-    require(age <= settings.MAX_MONTHLY_AGE,
-            f'Monthly data is {age} months old for the typical country ({typical}); the limit is {settings.MAX_MONTHLY_AGE}')
+        months = signs[month].dropna().sort_values()
+        typical = months.iloc[len(months) // 2]   # not the newest: a few early reporters would hide stale data
+        age = (today - typical).n
+        require(age <= settings.MAX_MONTHLY_AGE,
+                f'Monthly {sign} is {age} months old for the typical country ({typical}); the limit is {settings.MAX_MONTHLY_AGE}')
 
 
 def check_watchlist(watch, previous):

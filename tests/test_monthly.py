@@ -19,7 +19,7 @@ WORKBOOK = 'datasets/powerbi_data.xlsx'
 
 def fake_fetch(newest, countries=None, reserves=5000.0):
     """Stand-in for the World Bank API: 36 months of data ending at `newest`."""
-    codes = countries or pd.read_csv(CAPSTONE / 'datasets/watchlist_2026.csv')['country_code'].tolist()[:60]
+    codes = countries or pd.read_csv(CAPSTONE / 'datasets/watchlist_2026.csv')['country_code'].tolist()
 
     def fetch(code, start):
         value = reserves if code == 'TOTRESV' else 4.5
@@ -59,7 +59,7 @@ def test_refresh_updates_watchlist_and_workbook(home, staging, monkeypatch):
     watch = pd.read_csv(home / WATCHLIST)
     assert len(watch) == 120
     updated = watch[watch['Data as of'] == '2026-11']
-    assert len(updated) == 60
+    assert len(updated) == 120
     assert (updated['inflation_pct'] == 4.5).all()
     sheet = pd.read_excel(home / WORKBOOK, sheet_name='Countries')
     assert (sheet.set_index('Country').loc[updated['country'], 'Inflation (%)'] == 4.5).all()
@@ -96,12 +96,48 @@ def test_bad_download_leaves_live_files_unchanged(home, staging, monkeypatch, ba
     assert live_bytes(home) == before
 
 
+def test_failed_rebuild_cannot_be_published(home, staging, monkeypatch):
+    """A good build, then a bad one in the same staging folder: the first one's approval must not carry over."""
+    monkeypatch.setattr(update_monthly, 'fetch', fake_fetch(TODAY - 1))
+    monthly.download(staging)
+    monthly.build(home, staging, today=TODAY)
+    before = live_bytes(home)
+    rescore = update_monthly.main
+
+    def lose_a_country(folder, signs):
+        rescore(folder, signs)
+        pd.read_csv(folder / WATCHLIST).iloc[1:].to_csv(folder / WATCHLIST, index=False)
+
+    monkeypatch.setattr(update_monthly, 'main', lose_a_country)
+    with pytest.raises(checks.CheckFailed, match='missing'):
+        monthly.build(home, staging, today=TODAY)
+    with pytest.raises(checks.CheckFailed, match='has not passed'):
+        monthly.publish(home, staging)
+    assert live_bytes(home) == before
+
+
 # --- the checks ---
 
-def test_one_fresh_country_does_not_hide_stale_data():
-    signs = pd.DataFrame({'inflation_pct': 1.0, 'as_of': [TODAY - settings.MAX_MONTHLY_AGE - 1] * 59 + [TODAY]},
-                         index=[f'C{i}' for i in range(60)])
-    with pytest.raises(checks.CheckFailed, match='old'):
+def monthly_signs(reserves_month, inflation_month):
+    return pd.DataFrame({'reserves_usd': 1.0, 'reserves_as_of': reserves_month,
+                         'inflation_pct': 1.0, 'inflation_as_of': inflation_month}, index=[f'C{i}' for i in range(60)])
+
+
+STALE = TODAY - settings.MAX_MONTHLY_AGE - 1
+
+
+def test_fresh_signs_pass():
+    checks.check_monthly_signs(monthly_signs(TODAY, TODAY), TODAY)
+
+
+@pytest.mark.parametrize('signs, message', [
+    (monthly_signs([STALE] * 59 + [TODAY], TODAY), 'reserves_usd is 9 months old'),
+    (monthly_signs(STALE, TODAY), 'reserves_usd is 9 months old'),
+    (monthly_signs(TODAY, STALE), 'inflation_pct is 9 months old'),
+    (monthly_signs(TODAY, TODAY).drop(columns=['reserves_usd', 'reserves_as_of']), 'Only 0 countries have monthly reserves_usd'),
+], ids=['one fresh country', 'only reserves stale', 'only inflation stale', 'no reserves at all'])
+def test_bad_signs_are_rejected(signs, message):
+    with pytest.raises(checks.CheckFailed, match=message):
         checks.check_monthly_signs(signs, TODAY)
 
 

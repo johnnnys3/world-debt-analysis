@@ -73,7 +73,13 @@ On the 5th of each month at 09:00 UTC, Airflow downloads the latest reserves and
 ln -s "$PWD/dags/debt_pipeline.py" ~/airflow/dags/debt_pipeline.py
 ```
 
-Start Airflow and switch on `debt_pipeline` in its web page. The pipeline runs with `capstone/bin/python`; set `DEBT_PIPELINE_PYTHON` before starting Airflow to use another one.
+The pipeline runs with `capstone/bin/python`. If you made `.venv` as in "Run it", point to that before you start Airflow:
+
+```bash
+export DEBT_PIPELINE_PYTHON="$PWD/.venv/bin/python"
+```
+
+Then start Airflow and switch on `debt_pipeline` in its web page.
 
 **Good to know**
 
@@ -81,6 +87,7 @@ Start Airflow and switch on `debt_pipeline` in its web page. The pipeline runs w
 - After a run, open Power BI and choose **Refresh**, then save.
 - The pipeline does not commit the refreshed files to git.
 - The limits for the checks are in [`settings.py`](capstone/pipeline/settings.py).
+- If the Mac shuts down during `publish`, run that step again so both files match.
 - A failed run leaves its files in `capstone/staging/` so you can look at them. They are safe to delete.
 
 ## Tests

@@ -30,8 +30,10 @@ def download(staging):
 
 def build(home, staging, today=None):
     home, staging = Path(home), Path(staging)
+    (staging / 'CHECKED').unlink(missing_ok=True)   # an earlier build's approval does not count
     signs = pd.read_csv(staging / 'monthly_signs.csv', index_col='country_code')
-    signs['as_of'] = pd.PeriodIndex(signs['as_of'], freq='M')
+    for column in [c for c in signs.columns if c.endswith('as_of')]:
+        signs[column] = pd.PeriodIndex(signs[column], freq='M')
     ours = pd.read_csv(home / 'datasets/watchlist_2026.csv')['country_code']
     checks.check_monthly_signs(signs[signs.index.isin(ours)], today or pd.Timestamp.today().to_period('M'))
 
@@ -46,9 +48,9 @@ def build(home, staging, today=None):
 
 def publish(home, staging):
     staging = Path(staging)
-    checks.require((staging / 'CHECKED').exists(), f'{staging} has not passed the checks')
+    checks.require((staging / 'CHECKED').exists(), f'{staging} has not passed the checks, or was already published')
     publish_files(staging, home, OUTPUTS)
-    shutil.rmtree(staging)
+    shutil.rmtree(staging, ignore_errors=True)   # the data is live: a cleanup problem is not a failed publish
 
 
 if __name__ == '__main__':
