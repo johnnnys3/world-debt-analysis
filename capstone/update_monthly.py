@@ -62,16 +62,21 @@ def monthly_signs(start):
     return pd.DataFrame.from_dict(out, orient='index')
 
 
-def main():
-    watch = pd.read_csv(HERE / 'datasets/watchlist_2026.csv')
-    debt = pd.read_csv(HERE / 'datasets/debt_cleaned.csv')
+def start_month():
+    return f'{pd.Timestamp.today().year - 3}M01'
+
+
+def main(home=HERE, new=None):
+    """Rescore from the data in `home`. `new`: monthly signs already downloaded (default: download them now)."""
+    watch = pd.read_csv(home / 'datasets/watchlist_2026.csv')
+    debt = pd.read_csv(home / 'datasets/debt_cleaned.csv')
     last_year = debt[debt.year == debt.year.max()].set_index('country_code')
     total_debt, reserves_last = last_year['total_external_debt_usd'], last_year['foreign_reserves_usd']
-    model_1y = joblib.load(HERE / 'models/missed_payments_1_year.joblib')
-    model_2y = joblib.load(HERE / 'models/missed_payments_2_years.joblib')
+    model_1y = joblib.load(home / 'models/missed_payments_1_year.joblib')
+    model_2y = joblib.load(home / 'models/missed_payments_2_years.joblib')
     features = list(model_1y.feature_names_in_)   # the 21 signs, in training order
 
-    new = monthly_signs(start=f'{pd.Timestamp.today().year - 3}M01')
+    new = monthly_signs(start_month()) if new is None else new
     latest = watch.set_index('country_code')
     latest['Data as of'] = '2025 (yearly)'
     latest['Monthly signs updated'] = ''
@@ -98,17 +103,17 @@ def main():
     latest.loc[scored, 'Level (by 2027)'] = (latest.loc[scored, 'Risk by 2027'] / 100).map(
         lambda v: 'High (warning)' if v >= CUTOFF else 'Medium' if v >= CUTOFF / 2 else 'Low')
     latest['Past hit rate (%)'] = latest['Level (by 2027)'].map(watch.groupby('Level (by 2027)')['Past hit rate (%)'].first())
-    for column, side in joblib.load(HERE / 'models/side_warnings.joblib').items():   # reserves / debt-payment warnings, all countries
+    for column, side in joblib.load(home / 'models/side_warnings.joblib').items():   # reserves / debt-payment warnings, all countries
         latest[column] = side['model'].predict_proba(latest[side['features']])[:, 1] * 100
 
     latest.reset_index()[watch.columns.tolist() + ['Data as of', 'Monthly signs updated']] \
-        .to_csv(HERE / 'datasets/watchlist_latest.csv', index=False)
+        .to_csv(home / 'datasets/watchlist_latest.csv', index=False)
     done = latest['Monthly signs updated'] != ''
     print(f"{done.sum()} of {len(latest)} countries updated with monthly data "
           f"(latest month: {latest.loc[done, 'Data as of'].max()}); "
           f"{(latest['Level (by 2027)'] == 'High (warning)').sum()} warnings "
           f"(yearly data alone: {(watch['Level (by 2027)'] == 'High (warning)').sum()}).")
-    export_powerbi.main()   # refresh the Power BI workbook from the new scores
+    export_powerbi.main(home)   # refresh the Power BI workbook from the new scores
 
 
 if __name__ == '__main__':

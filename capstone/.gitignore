@@ -5,3 +5,5 @@ include/
 share/
 etc/
 pyvenv.cfg
+# Pipeline work folders
+staging/

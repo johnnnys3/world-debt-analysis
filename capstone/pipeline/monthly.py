@@ -1,0 +1,62 @@
+"""Monthly refresh in three steps, each safe to run again:
+
+    python -m pipeline.monthly download --staging DIR   # World Bank -> DIR/monthly_signs.csv
+    python -m pipeline.monthly build    --staging DIR   # rescore and rebuild the workbook in DIR, then check
+    python -m pipeline.monthly publish  --staging DIR   # swap the checked files into datasets/, then delete DIR
+
+Run from capstone/. The live files change only in the last step.
+"""
+import argparse
+import shutil
+from pathlib import Path
+
+import pandas as pd
+
+import update_monthly
+
+from . import checks
+from .publish import publish_files
+
+HOME = Path(__file__).parent.parent
+OUTPUTS = ['datasets/watchlist_latest.csv', 'datasets/powerbi_data.xlsx']
+
+
+def download(staging):
+    staging = Path(staging)
+    staging.mkdir(parents=True, exist_ok=True)
+    signs = update_monthly.monthly_signs(update_monthly.start_month())
+    signs.rename_axis('country_code').to_csv(staging / 'monthly_signs.csv')
+
+
+def build(home, staging, today=None):
+    home, staging = Path(home), Path(staging)
+    signs = pd.read_csv(staging / 'monthly_signs.csv', index_col='country_code')
+    signs['as_of'] = pd.PeriodIndex(signs['as_of'], freq='M')
+    ours = pd.read_csv(home / 'datasets/watchlist_2026.csv')['country_code']
+    checks.check_monthly_signs(signs[signs.index.isin(ours)], today or pd.Timestamp.today().to_period('M'))
+
+    for folder in ('datasets', 'models'):   # work on a copy
+        shutil.copytree(home / folder, staging / folder, dirs_exist_ok=True)
+    update_monthly.main(staging, signs)
+    live = home / OUTPUTS[0]
+    checks.check_watchlist(pd.read_csv(staging / OUTPUTS[0]),
+                           previous=pd.read_csv(live if live.exists() else home / 'datasets/watchlist_2026.csv'))
+    (staging / 'CHECKED').touch()
+
+
+def publish(home, staging):
+    staging = Path(staging)
+    checks.require((staging / 'CHECKED').exists(), f'{staging} has not passed the checks')
+    publish_files(staging, home, OUTPUTS)
+    shutil.rmtree(staging)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('step', choices=['download', 'build', 'publish'])
+    parser.add_argument('--staging', required=True)
+    args = parser.parse_args()
+    if args.step == 'download':
+        download(args.staging)
+    else:
+        {'build': build, 'publish': publish}[args.step](HOME, args.staging)

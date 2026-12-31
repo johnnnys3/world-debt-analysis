@@ -44,14 +44,14 @@ SHOCKS = {2008: '2008–09 financial crisis', 2009: '2008–09 financial crisis'
           2014: '2014–15 commodity crash', 2015: '2014–15 commodity crash', 2020: 'COVID'}
 
 
-def add_lookups(watch):
+def add_lookups(watch, home=HERE):
     """Watchlist extras shared by app.py and Power BI.
     - Side-warning scores blanked when the country's own number is missing (the model would be guessing).
     - Countries already 5%+ overdue get historical rates from behind_rates.csv (Prediction.ipynb, Step 13)."""
     watch = watch.copy()
     for column, sign in SIDE_SIGN.items():
         watch.loc[watch[sign].isna(), column] = np.nan
-    rates = pd.read_csv(HERE / 'datasets/behind_rates.csv').set_index(['band', 'trend'])
+    rates = pd.read_csv(home / 'datasets/behind_rates.csv').set_index(['band', 'trend'])
     is_behind = watch['Overdue now (%)'] >= 5
     band = pd.cut(watch['Overdue now (%)'], [5, 10, 20, np.inf], right=False, labels=['5–10%', '10–20%', '20%+']).astype(str)
     trend = (watch['unpaid_change_1y'] >= 1).map({True: 'Rose 1+ point', False: 'Flat or falling'})
@@ -63,10 +63,10 @@ def add_lookups(watch):
     return watch
 
 
-def load_history():
+def load_history(home=HERE):
     """debt_cleaned.csv + world_bank_extra.csv, with the extra columns the notebooks build."""
-    debt = pd.read_csv(HERE / 'datasets/debt_cleaned.csv').sort_values(['country', 'year'])
-    extra = pd.read_csv(HERE / 'datasets/world_bank_extra.csv')
+    debt = pd.read_csv(home / 'datasets/debt_cleaned.csv').sort_values(['country', 'year'])
+    extra = pd.read_csv(home / 'datasets/world_bank_extra.csv')
     debt = debt.merge(extra, on=['country_code', 'year'], how='left')
     # World Bank records Mali's 2016-17 reserves at ~20x its whole economy: a recording error, so drop it.
     # ponytail: 5x GNI catches only that; real big savers (Lebanon, Botswana, Algeria) sit near 1x.
@@ -318,9 +318,9 @@ def charts_table(debt):
     return out
 
 
-def countries_table(debt):
-    latest = HERE / 'datasets/watchlist_latest.csv'   # written by update_monthly.py
-    watch = add_lookups(pd.read_csv(latest if latest.exists() else HERE / 'datasets/watchlist_2026.csv'))
+def countries_table(debt, home=HERE):
+    latest = home / 'datasets/watchlist_latest.csv'   # written by update_monthly.py
+    watch = add_lookups(pd.read_csv(latest if latest.exists() else home / 'datasets/watchlist_2026.csv'), home)
     watch['Missed-payment warning'] = (watch['Level (by 2027)'] == 'High (warning)').astype(int)
     watch['Reserves warning'] = (watch['Reserves risk 2026'] >= SIDE_CUTOFF).astype(int)
     watch['Payments warning'] = (watch['Payments risk 2026'] >= SIDE_CUTOFF).astype(int)
@@ -344,9 +344,9 @@ def countries_table(debt):
                                  'reserves_months_of_imports': 'Reserves (months of imports)', **FEATURES})
 
 
-def accuracy_table():
-    backtest = pd.read_csv(HERE / 'datasets/model_backtest.csv').assign(Warning='Missed payments (by 2027)')
-    side = joblib.load(HERE / 'models/side_warnings.joblib')
+def accuracy_table(home=HERE):
+    backtest = pd.read_csv(home / 'datasets/model_backtest.csv').assign(Warning='Missed payments (by 2027)')
+    side = joblib.load(home / 'models/side_warnings.joblib')
     side_rows = pd.DataFrame([{'Warning': s['name'], 'Predict years': '2016–2024 (test)', 'AUC': round(s['auc'], 2),
                                'AUC, countries fine this year': round(s['auc_new'], 2)} for s in side.values()])
     return pd.concat([backtest, side_rows], ignore_index=True)[
@@ -354,20 +354,20 @@ def accuracy_table():
          'Fell behind', 'Caught', 'False alarms', 'Warnings right (%)']]
 
 
-def main():
-    debt = load_history()
+def main(home=HERE):
+    debt = load_history(home)
     sheets = {
-        'Countries': countries_table(debt),
+        'Countries': countries_table(debt, home),
         'History': history_table(debt),
         'Lenders': lenders_table(debt),
         'Yearly': yearly_table(debt),
         'Before falling behind': before_table(debt),
         'Ghana vs peers': ghana_table(debt),
-        'Accuracy': accuracy_table(),
-        'Behind rates': pd.read_csv(HERE / 'datasets/behind_rates.csv'),
+        'Accuracy': accuracy_table(home),
+        'Behind rates': pd.read_csv(home / 'datasets/behind_rates.csv'),
         'Charts': charts_table(debt),
     }
-    out = HERE / 'datasets/powerbi_data.xlsx'
+    out = home / 'datasets/powerbi_data.xlsx'
     with pd.ExcelWriter(out) as xl:
         for name, table in sheets.items():
             table.round(2).to_excel(xl, sheet_name=name, index=False)
