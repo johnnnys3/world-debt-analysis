@@ -130,6 +130,21 @@ def test_failed_rebuild_cannot_be_published(home, staging, monkeypatch):
 
 # --- after a yearly rebuild ---
 
+def test_a_refresh_from_before_the_rebuild_cannot_be_published(home, staging, monkeypatch):
+    """Someone re-runs an old failed publish. It would put old scores next to the new models."""
+    monkeypatch.setattr(update_monthly, 'fetch', fake_fetch(TODAY - 1))
+    monthly.download(staging)
+    monthly.build(home, staging, today=TODAY)
+    path = home / 'models/missed_payments_2_years.joblib'
+    model = joblib.load(path)
+    model.warning_cutoff = 0.3
+    joblib.dump(model, path)
+    before = live_bytes(home)
+    with pytest.raises(checks.CheckFailed, match='yearly data changed'):
+        monthly.publish(home, staging)
+    assert live_bytes(home) == before
+
+
 # Rescore without any monthly news, and skip the workbook.
 def rescore(home, monkeypatch):
     monkeypatch.setattr(update_monthly.export_powerbi, 'main', lambda home: None)
@@ -147,6 +162,22 @@ def test_levels_use_the_cutoff_of_the_retrained_model(home, monkeypatch):
     assert risk.between(30, 50).any()   # countries that the old 0.5 would not warn about
     assert ((watch['Level (by 2027)'] == 'High (warning)') == (risk >= 30)).all()
     assert ((watch['Level (by 2027)'] == 'Low') == (risk < 15)).all()
+
+
+def test_hit_rates_come_from_the_model(home, monkeypatch):
+    """A level that no country has in the yearly watchlist still needs its hit rate: the app shows it."""
+    path = home / 'models/missed_payments_2_years.joblib'
+    model = joblib.load(path)
+    model.past_hit_rates = {'Low': 2.0, 'Medium': 10.0, 'High (warning)': 44.0}
+    joblib.dump(model, path)
+    yearly = pd.read_csv(home / 'datasets/watchlist_2026.csv')
+    high = yearly['Level (by 2027)'] == 'High (warning)'
+    yearly.loc[high, ['Level (by 2027)', 'Past hit rate (%)']] = ['Medium', 10.0]
+    yearly.to_csv(home / 'datasets/watchlist_2026.csv', index=False)
+    watch = rescore(home, monkeypatch)
+    now_high = watch[watch['Level (by 2027)'] == 'High (warning)']
+    assert len(now_high) > 0
+    assert (now_high['Past hit rate (%)'] == 44).all()
 
 
 def test_yearly_label_names_the_data_year(home, monkeypatch):

@@ -221,10 +221,13 @@ def retrain(debt, extra):
 
     # The final models learn from every year.
     model_1y, model_2y = fit(MODEL, data_1y, SIGNS, ONE_YEAR), fit(MODEL, data_2y, SIGNS, TWO_YEARS)
-    model_2y.warning_cutoff = cutoff   # saved with the model, for the monthly refresh and the app
+    # Saved with the model, for the monthly refresh and the app.
+    model_2y.warning_cutoff = cutoff
+    model_2y.past_hit_rates = {str(level): float(rate) for level, rate in past_hit_rates(data_2y, cutoff).items()}
+    model_2y.base_rate = float(data_2y.loc[data_2y['year'] > LAST_LEARN_YEAR, TWO_YEARS].mean() * 100)
     side = side_warnings(df)
     return Result(
-        datasets={'watchlist_2026.csv': watchlist(df, model_1y, model_2y, past_hit_rates(data_2y, cutoff), side),
+        datasets={'watchlist_2026.csv': watchlist(df, model_1y, model_2y, model_2y.past_hit_rates, side),
                   'model_backtest.csv': periods,
                   'behind_rates.csv': behind_rates(df)},
         models={'missed_payments_1_year.joblib': model_1y,

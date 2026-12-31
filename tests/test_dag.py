@@ -45,7 +45,11 @@ print("RESULT" + json.dumps({
     "retries": {t.task_id: t.retries for t in dag.tasks},
     "alert_survives": {"missing": alert_survives(FileNotFoundError("osascript")),
                        "hangs": alert_survives(module.subprocess.TimeoutExpired("osascript", 30))},
-    "alerts": all(t.on_failure_callback for t in dag.tasks)}))
+    "alerts": all(t.on_failure_callback for t in dag.tasks),
+    "commands": {t.task_id: t.bash_command for t in dag.tasks},
+    "rules": {t.task_id: str(getattr(t.trigger_rule, "value", t.trigger_rule)) for t in dag.tasks},
+    "skip_codes": {t.task_id: list(t.skip_on_exit_code) for t in dag.tasks},
+    "alerts_when_skipped": [t.task_id for t in dag.tasks if t.on_skipped_callback]}))
 '''
 
 
@@ -63,7 +67,8 @@ def dag(tmp_path_factory):
 
 def test_steps_run_in_order(dag):
     assert dag['id'] == 'debt_pipeline'
-    assert dag['tasks'] == ['download_monthly', 'build_and_check', 'publish']
+    assert dag['tasks'] == ['download_yearly', 'rebuild', 'publish_yearly',
+                            'download_monthly', 'build_and_check', 'publish']
 
 
 def test_a_missed_run_starts_when_airflow_is_back(dag):
@@ -75,9 +80,25 @@ def test_runs_never_overlap(dag):
     assert dag['max_active_runs'] == 1
 
 
-def test_only_the_download_retries(dag):
-    assert dag['retries']['download_monthly'] >= 2
-    assert dag['retries']['build_and_check'] == 0   # a failed data check will not fix itself
+def test_only_the_downloads_retry(dag):
+    assert dag['retries'].pop('download_yearly') >= 2
+    assert dag['retries'].pop('download_monthly') >= 2
+    assert set(dag['retries'].values()) == {0}   # a failed data check will not fix itself
+
+
+def test_a_held_year_is_visible_and_the_monthly_refresh_goes_on(dag):
+    assert dag['skip_codes']['publish_yearly'] == [99]   # what the rebuild module ends with when it holds
+    assert dag['alerts_when_skipped'] == ['publish_yearly']
+    assert dag['rules']['download_monthly'] == 'none_failed'   # skipped is fine, failed is not
+    assert dag['rules']['publish_yearly'] == 'all_success'
+
+
+def test_the_monthly_steps_do_not_clear_a_held_rebuild(dag):
+    """The monthly publish deletes its work folder, so the yearly steps need their own."""
+    folder = {task: command.split('--staging ')[1] for task, command in dag['commands'].items() if '--staging' in command}
+    assert folder['rebuild'] == folder['publish_yearly']
+    assert folder['build_and_check'] == folder['publish'] == folder['download_monthly']
+    assert folder['rebuild'] != folder['publish']
 
 
 def test_every_step_alerts_on_failure(dag):

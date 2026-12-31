@@ -67,7 +67,9 @@ python capstone/update_monthly.py
 
 ## Monthly pipeline (Airflow)
 
-On the 5th of each month at 09:00 UTC, Airflow downloads the latest reserves and inflation figures, rescores every country and rebuilds `watchlist_latest.csv` and `powerbi_data.xlsx`. Everything is built in `capstone/staging/` first. If a check fails, the live files stay as they were and you get a macOS notification.
+On the 5th of each month at 09:00 UTC, Airflow first downloads the yearly sources and, if they changed, does the [yearly rebuild](#yearly-rebuild). Then it downloads the latest reserves and inflation figures, rescores every country and rebuilds `watchlist_latest.csv` and `powerbi_data.xlsx`. Everything is built in `capstone/staging/` first. If a check fails, the run stops there, that step changes no live files and you get a macOS notification. So a failed yearly check also stops that month's refresh.
+
+A new data year is not published until you approve it. Until then `publish_yearly` shows as skipped, you get a notification every month, and the monthly refresh goes on with the live data.
 
 `update_monthly.py` does the same refresh by hand, but without the checks or staging.
 
@@ -91,7 +93,8 @@ Then start Airflow and switch on `debt_pipeline` in its web page.
 - After a run, open Power BI and choose **Refresh**, then save.
 - The pipeline does not commit the refreshed files to git.
 - The limits for the checks are in [`settings.py`](capstone/pipeline/settings.py).
-- If the Mac shuts down during `publish`, run that step again so both files match.
+- If the Mac shuts down during `publish` or `publish_yearly`, run that step again so all files match.
+- An open Streamlit app loads the new models by itself after a rebuild.
 - A failed run leaves its files in `capstone/staging/` so you can look at them. They are safe to delete.
 
 ## Yearly downloads
@@ -108,7 +111,7 @@ This takes about a minute. It downloads the debt data, the five extra indicators
 
 Lost and unlikely values are checked by the rebuild below, not here.
 
-It is not in the Airflow schedule yet. Snapshots stay on this computer and are not in git.
+Airflow does this at the start of each monthly run. Snapshots stay on this computer and are not in git.
 
 ## Cleaning
 
@@ -141,7 +144,7 @@ result = retrain(debt, pd.read_csv('datasets/world_bank_extra.csv'))
 print(result.datasets['model_backtest.csv'])"
 ```
 
-The type of model and its settings stay as published, so years can be compared. Only the warning cut-offs are chosen again, with the notebook's rule. The 2-year cut-off is stored on the 2-year model as `warning_cutoff`; the monthly refresh and the Streamlit app read it from there, and use 0.5 for models saved by the notebook.
+The type of model and its settings stay as published, so years can be compared. Only the warning cut-offs are chosen again, with the notebook's rule. The 2-year model carries its cut-off (`warning_cutoff`), the past hit rate of each level (`past_hit_rates`) and the rate of the average country (`base_rate`). The monthly refresh and the Streamlit app read them there, and use the published values for models saved by the notebook.
 
 It stops with a message if:
 
@@ -153,7 +156,7 @@ The column names (`Risk 2026`, `Risk by 2027`) do not change when a new data yea
 
 ## Yearly rebuild
 
-`pipeline/rebuild.py` puts the downloads, cleaning and retraining together. It is not in the Airflow schedule yet. By hand:
+`pipeline/rebuild.py` puts the downloads, cleaning and retraining together. Airflow runs it each month. By hand:
 
 ```bash
 cd capstone
