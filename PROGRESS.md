@@ -1,5 +1,5 @@
 # Progress
-Updated: 2026-12-31 20:35
+Updated: 2026-12-31 20:58
 
 ## Goal
 An Airflow pipeline that keeps the debt dashboards current: a monthly refresh, plus a rebuild and retrain when the World Bank changes the yearly data. Requirements: `SPEC.md`. Terms: `CONTEXT.md`.
@@ -9,17 +9,17 @@ An Airflow pipeline that keeps the debt dashboards current: a monthly refresh, p
 | Slice | Status |
 |---|---|
 | 1. Monthly refresh in Airflow | Merged (pull requests 1 and 2). Linked into `~/airflow/dags`, loads without errors, paused |
-| 2. Yearly downloads, snapshots, change detection (requirements 1-4) | Built on `feat/yearly-downloads`, waiting for the user's review |
-| 3. Cleaning module | Next |
-| 4. Retraining module (needs 3) | To do |
+| 2. Yearly downloads, snapshots, change detection (requirements 1-4) | Merged (pull request 3). Run by hand; not in the DAG until slice 5 |
+| 3. Cleaning module (`pipeline/cleaning.py`) | Built, pull request open from `feat/cleaning-module`. Gives the current `debt_cleaned.csv` byte for byte |
+| 4. Retraining module (needs 3) | Next |
 | 5. Full flow: publish revisions, hold a new data year (needs 1, 2, 4) | To do |
 
-Tests: `.venv/bin/python -m pytest -q`, 46 passed. `-m live` checks the real World Bank: 3 passed on 31 December 2026.
+Tests: `.venv/bin/python -m pytest -q`, 65 passed. `-m live` checks the real World Bank: 3 passed on 31 December 2026.
 
 Unchecked: a Power BI refresh, and a full scheduler run since the review fixes (the three steps were re-run outside Airflow).
 
 ## Next step
-Slice 3, the cleaning module, on a new branch from `main` once slice 2 is merged. Write the failing tests first and show them to the user. Done when it turns today's raw files in `capstone/datasets/` into a `debt_cleaned.csv` equal to the current one. Also stop on an incomplete OGHIST sheet (no rows, or missing countries or years): the download checks only that the sheet exists.
+Once the slice 3 pull request is merged: slice 4, the retraining module, on a new branch `feat/retraining-module` from `main`. Write the failing tests first and show them to the user. Done when it turns `clean(...)` and `world_bank_extra.csv` from `capstone/datasets/` into `watchlist_2026`, `model_backtest` and `behind_rates` equal to the current files.
 
 ## Decisions
 - Python modules in `capstone/pipeline`, with a thin DAG. Tasks use the project's Python, because Airflow's is a different version.
@@ -32,6 +32,8 @@ Slice 3, the cleaning module, on a new branch from `main` once slice 2 is merged
 - A rebuild is due when the newest snapshot differs from the last *rebuilt* one, so a failed rebuild is tried again.
 - Any changed value counts as a change. The extra indicators keep only our 120 countries.
 - Slice 5 adds the yearly download to the DAG, and the checks on lost and moved values. Compare those with the last rebuilt snapshot, so a rejected download never becomes the baseline.
+- Cleaning stops when more than 4 of our countries lack an income label in one year (the user chose the strict limit; 4 is the most since 2000). It also stops when the debt data has a year that the income sheet lacks.
+- Cleaning returns the table and saves nothing. Slice 5 decides where it goes.
 - Work in the project folder, not in a separate worktree (the user's request).
 
 ## Useful facts
