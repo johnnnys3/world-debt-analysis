@@ -7,3 +7,5 @@ etc/
 pyvenv.cfg
 # Pipeline work folders
 staging/
+# Downloads of the yearly sources (kept on this Mac only)
+snapshots/
