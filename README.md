@@ -15,6 +15,7 @@ An analysis of the external debt of 120 developing countries (2000–2025) using
 | [`update_monthly.py`](capstone/update_monthly.py) | Pulls fresh World Bank data, rescores countries and rebuilds the Power BI data |
 | [`pipeline/`](capstone/pipeline) | The same monthly refresh as a pipeline: builds in a staging folder, checks the data, then publishes |
 | [`pipeline/yearly.py`](capstone/pipeline/yearly.py) | Downloads the yearly sources, keeps a snapshot of each change and says whether a rebuild is due |
+| [`pipeline/cleaning.py`](capstone/pipeline/cleaning.py) | Cleans the raw debt data with the method of `Cleaning.ipynb`, and stops if the data is broken |
 | [`debt_pipeline.py`](dags/debt_pipeline.py) | Airflow schedule for the pipeline |
 | [`POWERBI.md`](capstone/POWERBI.md) | Step-by-step guide to the Power BI dashboard |
 
@@ -101,11 +102,27 @@ python -m pipeline.yearly download
 This takes about a minute. It downloads the debt data, the five extra indicators and the income classifications, and saves each one in `capstone/snapshots/` only if its content changed. Then it lists the sources that changed since the last rebuild. Nothing is saved for any source if one of these checks fails:
 
 - **Debt data and extra indicators:** every page arrived, all 120 countries are there, and no column is completely empty.
-- **Income classifications:** the file opens as a workbook and has the sheet `Country Analytical History`. What is in the sheet is not checked, so an empty sheet or missing countries would be saved.
+- **Income classifications:** the file opens as a workbook and has the sheet `Country Analytical History`. What is in the sheet is not checked here, so an empty sheet or missing countries would be saved. The cleaning step below stops on those.
 
 Single lost or unlikely values are not checked yet in any source.
 
 It is not in the Airflow schedule yet, and nothing rebuilds from the snapshots yet. The dashboards still use the files in `capstone/datasets/`. Snapshots stay on this computer and are not in git.
+
+## Cleaning
+
+`pipeline/cleaning.py` does the same work as `Cleaning.ipynb`. From the raw files in `capstone/datasets/` it gives exactly the current `debt_cleaned.csv`. It returns the table and saves nothing, and no schedule calls it yet:
+
+```bash
+cd capstone
+python -c "
+from pipeline.cleaning import clean
+print(clean('datasets/Developing_Countries_WB_Debt_2000_2026.csv', 'datasets/OGHIST_2026_10_08.xlsx'))"
+```
+
+It stops with a message if:
+
+- **Debt data:** a country and year appears twice, a country, code or year is blank, or a country has no debt figures at all.
+- **Income classifications:** a country or year is missing, a country appears twice or never has a label, a label is unknown, or more than 4 countries have no label in the same year. Smaller gaps are filled with the country's label from the year before, or else the year after.
 
 ## Tests
 
