@@ -17,6 +17,7 @@ An analysis of the external debt of 120 developing countries (2000–2025) using
 | [`pipeline/yearly.py`](capstone/pipeline/yearly.py) | Downloads the yearly sources, keeps a snapshot of each change and says whether a rebuild is due |
 | [`pipeline/cleaning.py`](capstone/pipeline/cleaning.py) | Cleans the raw debt data with the method of `Cleaning.ipynb`, and stops if the data is broken |
 | [`pipeline/retraining.py`](capstone/pipeline/retraining.py) | Refits the published models and rebuilds the watchlist with the method of `Prediction.ipynb`, and stops if the result is not good enough |
+| [`pipeline/rebuild.py`](capstone/pipeline/rebuild.py) | Cleans and retrains from the newest snapshots, checks the result, publishes a revision and holds a new data year |
 | [`debt_pipeline.py`](dags/debt_pipeline.py) | Airflow schedule for the pipeline |
 | [`POWERBI.md`](capstone/POWERBI.md) | Step-by-step guide to the Power BI dashboard |
 
@@ -105,13 +106,13 @@ This takes about a minute. It downloads the debt data, the five extra indicators
 - **Debt data and extra indicators:** every page arrived, all 120 countries are there, and no column is completely empty.
 - **Income classifications:** the file opens as a workbook and has the sheet `Country Analytical History`. What is in the sheet is not checked here, so an empty sheet or missing countries would be saved. The cleaning step below stops on those.
 
-Single lost or unlikely values are not checked yet in any source.
+Lost and unlikely values are checked by the rebuild below, not here.
 
-It is not in the Airflow schedule yet, and nothing rebuilds from the snapshots yet. The dashboards still use the files in `capstone/datasets/`. Snapshots stay on this computer and are not in git.
+It is not in the Airflow schedule yet. Snapshots stay on this computer and are not in git.
 
 ## Cleaning
 
-`pipeline/cleaning.py` does the same work as `Cleaning.ipynb`. From the raw files in `capstone/datasets/` it gives exactly the current `debt_cleaned.csv`. It returns the table and saves nothing, and no schedule calls it yet:
+`pipeline/cleaning.py` does the same work as `Cleaning.ipynb`. From the raw files in `capstone/datasets/` it gives exactly the current `debt_cleaned.csv`. It returns the table and saves nothing; the rebuild below saves it:
 
 ```bash
 cd capstone
@@ -127,7 +128,7 @@ It stops with a message if:
 
 ## Retraining
 
-`pipeline/retraining.py` does the same work as the final part of `Prediction.ipynb`. From the cleaned debt data and `world_bank_extra.csv` in `capstone/datasets/` it gives exactly the current `watchlist_2026.csv`, `model_backtest.csv` and `behind_rates.csv`, and models that score the same as the saved ones. It returns the tables and models and saves nothing, and no schedule calls it yet. It takes about half a minute:
+`pipeline/retraining.py` does the same work as the final part of `Prediction.ipynb`. From the cleaned debt data and `world_bank_extra.csv` in `capstone/datasets/` it gives exactly the current `watchlist_2026.csv`, `model_backtest.csv` and `behind_rates.csv`, and models that score the same as the saved ones. It returns the tables and models and saves nothing; the rebuild below saves them. It takes about half a minute:
 
 ```bash
 cd capstone
@@ -150,6 +151,29 @@ It stops with a message if:
 
 The column names (`Risk 2026`, `Risk by 2027`) do not change when a new data year is added.
 
+## Yearly rebuild
+
+`pipeline/rebuild.py` puts the downloads, cleaning and retraining together. It is not in the Airflow schedule yet. By hand:
+
+```bash
+cd capstone
+python -m pipeline.rebuild build --staging staging/yearly     # does nothing if no snapshot changed
+python -m pipeline.rebuild publish --staging staging/yearly   # changes the live files
+```
+
+- **A revision** (same data year) goes live. All 13 files in `datasets/` and `models/` are replaced together, or none. That includes the three raw files, which keep their names although their content is newer. The watchlist then has yearly signs only, until the next monthly refresh.
+- **A new data year** is held, because the dashboard labels name the years. `publish` changes nothing and ends with exit code 99. Look at the files in the staging folder, update the labels, then run `python -m pipeline.rebuild approve 2026` with the year that is waiting. The next build and publish check it again and put it live.
+
+It compares the new downloads with the live files, and stops if:
+
+- a country, a column or a year is missing, or a country and year appears twice
+- a column lost more than 5% of its values
+- more than 10% of a column's values moved by more than 10%
+- more than 10 values of the extra indicators are impossible, such as a budget balance of 413,116% of GDP. Up to 10 are made blank and listed in the output
+- the cleaning, the retraining or the checks on the watchlist fail
+
+The limits are in [`settings.py`](capstone/pipeline/settings.py).
+
 ## Tests
 
 ```bash
@@ -157,7 +181,7 @@ pip install pytest
 python -m pytest
 ```
 
-The tests take about three minutes, mostly for training models. They use a fake World Bank. To check against the real one as well (the first of these will fail once the World Bank revises its debt figures for 2000-2025):
+The tests take about five minutes, mostly for training models. They use a fake World Bank. To check against the real one as well (the first of these will fail once the World Bank revises its debt figures for 2000-2025):
 
 ```bash
 python -m pytest -m live

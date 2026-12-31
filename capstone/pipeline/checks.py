@@ -47,3 +47,38 @@ def check_watchlist(watch, previous):
     for column in previous.columns:
         before, after = previous[column].notna().sum(), watch[column].notna().sum() if column in watch else 0
         require(after >= before * (1 - settings.MAX_FILLED_DROP), f'{column} lost values: {before} filled before, {after} now')
+
+
+def blank_impossible(extra):
+    """The extra indicators with impossible values made blank, and the list of what was blanked."""
+    extra, blanked = extra.copy(), []
+    for column, (low, high) in settings.POSSIBLE.items():
+        bad = extra[column].notna() & ~extra[column].between(low, high)
+        blanked += [f'{row.country_code} {row.year} {column}: {value:,.1f}'
+                    for row, value in zip(extra[bad].itertuples(), extra.loc[bad, column])]
+        extra[column] = extra[column].mask(bad)
+    require(len(blanked) <= settings.MAX_IMPOSSIBLE,
+            f'{len(blanked)} impossible values (limit {settings.MAX_IMPOSSIBLE}): {blanked}')
+    return extra, blanked
+
+
+def check_revision(new, old, keys):
+    """A new download against the one that is live. keys: the country and year columns, in that order."""
+    require(new[keys].notna().all(axis=None) and not new.duplicated(keys).any(),
+            f'The download has blank or repeated {" and ".join(keys)}')
+    for key in keys:   # one lost year is under 5% of the values, so the rule on lost values would miss it
+        gone = sorted(set(old[key]) - set(new[key]))
+        require(not gone, f'{key} missing from the download: {gone}')
+    gone = sorted(set(old) - set(new))
+    require(not gone, f'Columns missing from the download: {gone}')
+    # The same rows on both sides, so a new year cannot make up for values lost in older ones.
+    old = old.set_index(keys)
+    new = new.set_index(keys).reindex(old.index)
+    for column in old:
+        before, after = old[column].notna().sum(), (old[column].notna() & new[column].notna()).sum()
+        require(after >= before * (1 - settings.MAX_FILLED_DROP), f'{column} lost values: {before} filled before, {after} now')
+    for column in old.select_dtypes('number'):
+        both = old[column].notna() & new[column].notna()
+        moved = ((new[column] - old[column]).abs() > settings.MOVED_BY * old[column].abs())[both].sum()
+        require(moved <= settings.MAX_MOVED * both.sum(),
+                f'{column} moved by more than {settings.MOVED_BY:.0%} in {moved} of {both.sum()} values')
