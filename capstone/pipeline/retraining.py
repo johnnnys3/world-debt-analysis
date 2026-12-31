@@ -134,6 +134,8 @@ def backtest(data, cutoff):
                      'Warnings right (%)': round(100 * caught / max(warned.sum(), 1)),
                      'AUC': round(roc_auc_score(check[TWO_YEARS], check['risk']), 2)})
     table = pd.DataFrame(rows)
+    empty = list(table.loc[table['AUC'].isna(), 'Predict years'])
+    require(not empty, f'The backtest has no AUC for {empty}: nobody fell behind, or everybody did')
     auc = table['AUC'].mean()
     require(auc >= settings.MIN_BACKTEST_AUC,
             f'The average backtest AUC is {auc:.2f}; the limit is {settings.MIN_BACKTEST_AUC}')
@@ -201,6 +203,9 @@ def watchlist(df, model_1y, model_2y, hit_rates, side):
 
 def retrain(debt, extra):
     df = add_signs(debt, extra)
+    # A blank share would be shown as "Already behind".
+    blank = df.loc[(df['year'] == df['year'].max()) & df['unpaid_pct_of_debt'].isna(), 'country_code']
+    require(blank.empty, f'No overdue share in the data year for {sorted(blank)}')
     # Learn only from countries that were not yet behind, in years where we know what happened next.
     on_time = df[df['unpaid_pct_of_debt'] < BEHIND]
     data_1y = on_time[on_time['unpaid_next_year'].notna()]

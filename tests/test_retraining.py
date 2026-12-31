@@ -78,6 +78,19 @@ def test_the_warning_cutoff_travels_with_the_2_year_model(result):
     assert result.models[TWO_YEARS].warning_cutoff == 0.5
 
 
+def test_a_different_cutoff_reaches_every_output(result, debt, extra, monkeypatch):
+    """Today's cut-off is also the old fixed value, so only another one shows that nothing is written in."""
+    monkeypatch.setattr(retraining, 'choose_cutoff', lambda *args, **kwargs: 0.3)
+    new = retraining.retrain(debt, extra)
+    assert new.models[TWO_YEARS].warning_cutoff == 0.3
+    watch = new.datasets['watchlist_2026.csv'].dropna(subset='Risk by 2027')
+    risk, level = watch['Risk by 2027'], watch['Level (by 2027)']
+    assert ((level == 'High (warning)') == (risk > 30)).all()
+    assert ((level == 'Low') == (risk <= 15)).all()
+    caught = [r.datasets['model_backtest.csv']['Caught'].sum() for r in (new, result)]
+    assert caught[0] > caught[1]   # a lower bar catches more
+
+
 # --- requirement 9: the same data gives the same result ---
 
 def test_the_order_of_the_rows_does_not_matter(result, debt, extra):
@@ -128,4 +141,20 @@ def test_a_model_that_cannot_predict_stops_the_run(debt, extra):
     broken = debt.copy()
     broken[unpaid] = debt[unpaid].sample(frac=1, random_state=1).to_numpy()
     with pytest.raises(checks.CheckFailed, match='AUC'):
+        retraining.retrain(broken, extra)
+
+
+def test_a_blank_overdue_amount_in_the_data_year_stops_the_run(debt, extra):
+    """Without a check, Kenya would get no score and the label "Already behind"."""
+    broken = debt.copy()
+    broken.loc[(broken.country_code == 'KEN') & (broken.year == 2025), 'unpaid_interest_usd'] = np.nan
+    with pytest.raises(checks.CheckFailed, match='KEN'):
+        retraining.retrain(broken, extra)
+
+
+def test_a_test_period_without_cases_stops_the_run(debt, extra):
+    """Its AUC is blank, and an average skips blanks. Here the overdue amounts arrive as zeros from 2022."""
+    broken = debt.copy()
+    broken.loc[broken.year >= 2022, ['unpaid_principal_usd', 'unpaid_interest_usd']] = 0
+    with pytest.raises(checks.CheckFailed, match='2022'):
         retraining.retrain(broken, extra)

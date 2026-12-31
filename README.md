@@ -145,7 +145,8 @@ The type of model and its settings stay as published, so years can be compared. 
 It stops with a message if:
 
 - **Extra indicators:** a country and year of the debt data has no row, or a country and year appears twice. A row with blank values is allowed.
-- **Backtest:** the average AUC over the five test periods is under 0.80.
+- **Debt data:** a country has no overdue amount or no total debt in the data year, so its overdue share is unknown.
+- **Backtest:** the average AUC over the five test periods is under 0.80, or a period has no AUC because no country fell behind in it.
 
 The column names (`Risk 2026`, `Risk by 2027`) do not change when a new data year is added.
 
@@ -156,7 +157,7 @@ pip install pytest
 python -m pytest
 ```
 
-The tests take about two and a half minutes, mostly for training models. They use a fake World Bank. To check against the real one as well (the first of these will fail once the World Bank revises its debt figures for 2000-2025):
+The tests take about three minutes, mostly for training models. They use a fake World Bank. To check against the real one as well (the first of these will fail once the World Bank revises its debt figures for 2000-2025):
 
 ```bash
 python -m pytest -m live

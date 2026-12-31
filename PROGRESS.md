@@ -1,5 +1,5 @@
 # Progress
-Updated: 2026-12-31 21:12
+Updated: 2026-12-31 21:33
 
 ## Goal
 An Airflow pipeline that keeps the debt dashboards current: a monthly refresh, plus a rebuild and retrain when the World Bank changes the yearly data. Requirements: `SPEC.md`. Terms: `CONTEXT.md`.
@@ -11,15 +11,21 @@ An Airflow pipeline that keeps the debt dashboards current: a monthly refresh, p
 | 1. Monthly refresh in Airflow | Merged (pull requests 1 and 2). Linked into `~/airflow/dags`, loads without errors, paused |
 | 2. Yearly downloads, snapshots, change detection (requirements 1-4) | Merged (pull request 3). Run by hand; not in the DAG until slice 5 |
 | 3. Cleaning module (`pipeline/cleaning.py`) | Merged (pull request 4). Gives the current `debt_cleaned.csv` byte for byte |
-| 4. Retraining module (needs 3) | Next. Branch `feat/retraining-module`, only this handover so far |
-| 5. Full flow: publish revisions, hold a new data year (needs 1, 2, 4) | To do |
+| 4. Retraining module (`pipeline/retraining.py`) | Built on `feat/retraining-module`, pull request waiting for the user. Gives the current three datasets byte for byte, and models with the same scores |
+| 5. Full flow: publish revisions, hold a new data year (needs 1, 2, 4) | Next, after 4 is merged |
 
-Tests: `.venv/bin/python -m pytest -q`, 65 passed. `-m live` checks the real World Bank: 3 passed on 31 December 2026.
+Tests: `.venv/bin/python -m pytest -q`, 81 passed (about 3 minutes, mostly training). `-m live` checks the real World Bank: 3 passed on 31 December 2026.
 
 Unchecked: a Power BI refresh, and a full scheduler run since the review fixes (the three steps were re-run outside Airflow).
 
 ## Next step
-Slice 4, the retraining module, on branch `feat/retraining-module`. Write the failing tests first and show them to the user. Done when it turns `clean(...)` and `world_bank_extra.csv` from `capstone/datasets/` into `watchlist_2026`, `model_backtest` and `behind_rates` equal to the current files.
+Slice 5, the full flow, on a new branch from `main` after slice 4 is merged. First agree the range check with the user (see Somalia below). Write the failing tests first and show them. Done when requirements 6-10 and 12 in `SPEC.md` pass, and one full run succeeds in Airflow.
+
+Left for slice 5 by the review of slice 4:
+- Run `check_watchlist` on the yearly watchlist too. A country with no row in the last data year drops out of it without an error.
+- Publish the datasets and models together. The app keeps loaded models until it is restarted, but re-reads the watchlist every hour, so after a rebuild it can mix a new watchlist with the old cut-off.
+- The monthly refresh takes hit rates from the levels in the yearly watchlist. If no country is High there, a country that becomes High later has a blank hit rate, and the app shows "nan%".
+- `BASE_RATE = 8.5` in `app.py` does not follow a retrain.
 
 ## Decisions
 - Python modules in `capstone/pipeline`, with a thin DAG. Tasks use the project's Python, because Airflow's is a different version.
@@ -34,6 +40,8 @@ Slice 4, the retraining module, on branch `feat/retraining-module`. Write the fa
 - Slice 5 adds the yearly download to the DAG, and the checks on lost and moved values. Compare those with the last rebuilt snapshot, so a rejected download never becomes the baseline.
 - Cleaning stops when more than 4 of our countries lack an income label in one year (the user chose the strict limit; 4 is the most since 2000). It also stops when the debt data has a year that the income sheet lacks.
 - Cleaning returns the table and saves nothing. Slice 5 decides where it goes.
+- Retraining keeps the published model and settings, and chooses only the cut-offs again. The 2-year cut-off is stored on the model as `warning_cutoff`; the refresh and the app read it there, and use 0.5 for models saved by the notebook.
+- Retraining stops when a country has no overdue share in the data year, or a test period has no AUC. Blank indicators are allowed: budget balance is blank for every country in 2025.
 - Work in the project folder, not in a separate worktree (the user's request).
 
 ## Useful facts
@@ -41,7 +49,6 @@ Slice 4, the retraining module, on branch `feat/retraining-module`. Write the fa
 - OGHIST: `https://ddh-openapi.worldbank.org/resources/DR0095334/download`, byte-identical to the current file. It refuses Python's default client name (403).
 - The five extra indicators: codes and download code are in `Prediction.ipynb`, second code cell.
 - Running `Cleaning.ipynb` then `Prediction.ipynb` on copies reproduced the four datasets exactly, so slices 3 and 4 can be tested against the current files.
-- `update_monthly.py` has the 0.5 warning cut-off and the label `2025 (yearly)` written in. Slice 4 must take the cut-off from the retrained model.
 - The World Bank revised the extra indicators on 16 December 2026, after `world_bank_extra.csv` was downloaded (10 December): about 900 values for our countries changed. The first rebuild will therefore change the scores. Test slices 3 and 4 on the files in `datasets/`, not on the snapshots.
 - That revision broke Somalia's budget balance for 2017-2024 (2023: 15.7 became 413,116% of GDP). The planned checks would miss it, because too few values moved. Before slice 5 publishes a rebuild, agree a range check with the user.
 
