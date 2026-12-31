@@ -11,7 +11,9 @@ import pytest
 import update_monthly
 from pipeline import checks, monthly, publish, settings
 
+# The real project files. Tests read or copy them, and never write to them.
 CAPSTONE = Path(__file__).parent.parent / 'capstone'
+# A fixed date, so the tests give the same result whenever they run.
 TODAY = pd.Period('2026-12', 'M')
 WATCHLIST = 'datasets/watchlist_latest.csv'
 WORKBOOK = 'datasets/powerbi_data.xlsx'
@@ -19,8 +21,10 @@ WORKBOOK = 'datasets/powerbi_data.xlsx'
 
 def fake_fetch(newest, countries=None, reserves=5000.0):
     """Stand-in for the World Bank API: 36 months of data ending at `newest`."""
+    # All 120 countries, unless the test asks for just a few.
     codes = countries or pd.read_csv(CAPSTONE / 'datasets/watchlist_2026.csv')['country_code'].tolist()
 
+    # Same inputs and same table shape as update_monthly.fetch, but no internet.
     def fetch(code, start):
         value = reserves if code == 'TOTRESV' else 4.5
         return pd.DataFrame([{'country_code': c, 'month': newest - i, 'value': value}
@@ -28,6 +32,7 @@ def fake_fetch(newest, countries=None, reserves=5000.0):
     return fetch
 
 
+# A throwaway copy of the live folders.
 @pytest.fixture
 def home(tmp_path):
     live = tmp_path / 'capstone'
@@ -36,15 +41,18 @@ def home(tmp_path):
     return live
 
 
+# An empty work folder. The pipeline creates it.
 @pytest.fixture
 def staging(tmp_path):
     return tmp_path / 'staging'
 
 
+# The exact contents of the published files, to prove whether they changed.
 def live_bytes(home):
     return {name: (home / name).read_bytes() for name in (WATCHLIST, WORKBOOK)}
 
 
+# The three steps in the order Airflow runs them.
 def run(home, staging):
     monthly.download(staging)
     monthly.build(home, staging, today=TODAY)
@@ -61,6 +69,7 @@ def test_refresh_updates_watchlist_and_workbook(home, staging, monkeypatch):
     updated = watch[watch['Data as of'] == '2026-11']
     assert len(updated) == 120
     assert (updated['inflation_pct'] == 4.5).all()
+    # The same new values must reach the Power BI workbook.
     sheet = pd.read_excel(home / WORKBOOK, sheet_name='Countries')
     assert (sheet.set_index('Country').loc[updated['country'], 'Inflation (%)'] == 4.5).all()
 
@@ -77,6 +86,7 @@ def test_running_twice_gives_the_same_data(home, staging, monkeypatch):
     monkeypatch.setattr(update_monthly, 'fetch', fake_fetch(TODAY - 1))
     run(home, staging)
     first_csv = (home / WATCHLIST).read_bytes()
+    # Compare the workbook by its tables: the file itself contains a save time, so its bytes always differ.
     first_sheets = pd.read_excel(home / WORKBOOK, sheet_name=None)
     run(home, staging)
     assert (home / WATCHLIST).read_bytes() == first_csv
@@ -102,6 +112,7 @@ def test_failed_rebuild_cannot_be_published(home, staging, monkeypatch):
     monthly.download(staging)
     monthly.build(home, staging, today=TODAY)
     before = live_bytes(home)
+    # Wrap the real rescoring so that its result is missing one country.
     rescore = update_monthly.main
 
     def lose_a_country(folder, signs):
@@ -118,11 +129,13 @@ def test_failed_rebuild_cannot_be_published(home, staging, monkeypatch):
 
 # --- the checks ---
 
+# 60 countries, with a chosen month for each sign.
 def monthly_signs(reserves_month, inflation_month):
     return pd.DataFrame({'reserves_usd': 1.0, 'reserves_as_of': reserves_month,
                          'inflation_pct': 1.0, 'inflation_as_of': inflation_month}, index=[f'C{i}' for i in range(60)])
 
 
+# One month past the limit.
 STALE = TODAY - settings.MAX_MONTHLY_AGE - 1
 
 
@@ -141,6 +154,7 @@ def test_bad_signs_are_rejected(signs, message):
         checks.check_monthly_signs(signs, TODAY)
 
 
+# The live watchlist, which each test below breaks in one way.
 @pytest.fixture
 def watch():
     return pd.read_csv(CAPSTONE / WATCHLIST)
@@ -169,6 +183,7 @@ def test_failed_publish_restores_every_file(tmp_path, monkeypatch):
         folder.mkdir()
         for name in ('a.csv', 'b.csv'):
             (folder / name).write_text(text)
+    # Let the first file swap work and make the second one fail, as if the disk were full.
     real_replace = publish.os.replace
 
     def fail_on_second(src, dst):
