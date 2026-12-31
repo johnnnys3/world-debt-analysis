@@ -63,6 +63,13 @@ def test_the_order_of_the_raw_rows_does_not_matter(clean, ids):
     assert clean(ids=ids).to_csv(index=False).encode() == (DATASETS / 'debt_cleaned.csv').read_bytes()
 
 
+def test_stray_spaces_do_not_split_a_country(clean, ids):
+    """Gaps are filled per country, so 'Ghana ' and 'Ghana' must count as one."""
+    odd = ids.Year.astype(int) % 2 == 1
+    ids.loc[odd, ['Country', 'ISO_Code']] += ' '
+    assert clean(ids=ids).to_csv(index=False).encode() == (DATASETS / 'debt_cleaned.csv').read_bytes()
+
+
 def with_a_new_data_year(ids):
     """2026 becomes a real year (a copy of 2025), and 2027 holds the scheduled payments."""
     past, scheduled = ids[ids.Year <= '2025'], ids[ids.Year == '2026']
@@ -89,6 +96,11 @@ def blank_code(ids):
     return ids
 
 
+def blank_name(ids):
+    ids.loc[(ids.ISO_Code == 'GHA') & (ids.Year == '2010'), 'Country'] = '  '
+    return ids
+
+
 def country_without_values(ids):
     """Rows without any debt figures are dropped, so without a check Ghana would silently disappear."""
     ids.loc[ids.ISO_Code == 'GHA', ids.columns[7:]] = ''
@@ -96,7 +108,7 @@ def country_without_values(ids):
 
 
 @pytest.mark.parametrize('fault, message', [
-    (duplicate_row, 'GHA'), (blank_code, 'blank'), (country_without_values, 'GHA'),
+    (duplicate_row, 'GHA'), (blank_code, 'blank'), (blank_name, 'blank'), (country_without_values, 'GHA'),
 ])
 def test_a_bad_debt_file_stops_the_run(clean, ids, fault, message):
     with pytest.raises(checks.CheckFailed, match=message):

@@ -13,6 +13,7 @@ from . import settings
 from .checks import require
 from .yearly import OGHIST_SHEET, oghist_sheets
 
+TEXT = ['Country', 'ISO_Code', 'Region', 'Income_Group', 'Lending_Type', 'Data_Status']
 # A row with none of these has no debt data at all.
 CORE = ['Ext_Debt_Total_USD', 'Short_Term_Debt_USD', 'Interest_Payments_USD', 'IMF_Credit_USD']
 # Blank here means the country has none of this debt.
@@ -96,6 +97,8 @@ NO_LABEL = '..'
 
 def clean_debt(raw):
     """The debt figures: keep the real years, fill the gaps that can be filled, and rename the columns."""
+    # Strip first: 'Ghana ' and 'Ghana' are one country, and a name of only spaces is blank.
+    raw = raw.assign(**{column: raw[column].str.strip().replace('', np.nan) for column in TEXT})
     keys = raw[['Country', 'ISO_Code', 'Year']]
     require(keys.notna().all(axis=None), 'The debt file has a blank country, country code or year')
     twice = keys.loc[raw.duplicated(['ISO_Code', 'Year']), 'ISO_Code']
@@ -148,14 +151,11 @@ def income_groups(sheet, countries, years):
 
 
 def clean(ids_path, oghist_path):
-    debt = clean_debt(pd.read_csv(ids_path))
+    debt = clean_debt(pd.read_csv(ids_path, dtype=dict.fromkeys(TEXT, str)))
     sheet = oghist_sheets(Path(oghist_path).read_bytes())[OGHIST_SHEET]
     # The debt file gives today's income group for every year. Use the group of that year instead.
     groups = income_groups(sheet, sorted(set(debt['country_code'])), sorted(set(debt['year'])))
     debt['income_group'] = [groups.at[key] for key in zip(debt['country_code'], debt['year'])]
-
-    for column in ('country', 'country_code', 'region', 'income_group', 'lending_type', 'data_status'):
-        debt[column] = debt[column].str.strip()
     debt['long_term_debt_usd'] = debt['total_external_debt_usd'] - debt['short_term_debt_usd']
     # Only governments borrow from the IMF, so those loans are public debt.
     debt['public_debt_usd'] = debt['public_debt_usd'] + debt['imf_loans_usd']
