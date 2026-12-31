@@ -1,5 +1,5 @@
 # Progress
-Updated: 2026-12-31 20:35
+Updated: 2026-12-31 20:52
 
 ## Goal
 An Airflow pipeline that keeps the debt dashboards current: a monthly refresh, plus a rebuild and retrain when the World Bank changes the yearly data. Requirements: `SPEC.md`. Terms: `CONTEXT.md`.
@@ -9,8 +9,8 @@ An Airflow pipeline that keeps the debt dashboards current: a monthly refresh, p
 | Slice | Status |
 |---|---|
 | 1. Monthly refresh in Airflow | Merged (pull requests 1 and 2). Linked into `~/airflow/dags`, loads without errors, paused |
-| 2. Yearly downloads, snapshots, change detection (requirements 1-4) | Built on `feat/yearly-downloads`, waiting for the user's review |
-| 3. Cleaning module | Next |
+| 2. Yearly downloads, snapshots, change detection (requirements 1-4) | Merged (pull request 3). Run by hand; not in the DAG until slice 5 |
+| 3. Cleaning module | Next. Branch `feat/cleaning-module`, only this handover so far |
 | 4. Retraining module (needs 3) | To do |
 | 5. Full flow: publish revisions, hold a new data year (needs 1, 2, 4) | To do |
 
@@ -19,7 +19,7 @@ Tests: `.venv/bin/python -m pytest -q`, 46 passed. `-m live` checks the real Wor
 Unchecked: a Power BI refresh, and a full scheduler run since the review fixes (the three steps were re-run outside Airflow).
 
 ## Next step
-Slice 3, the cleaning module, on a new branch from `main` once slice 2 is merged. Write the failing tests first and show them to the user. Done when it turns today's raw files in `capstone/datasets/` into a `debt_cleaned.csv` equal to the current one. Also stop on an incomplete OGHIST sheet (no rows, or missing countries or years): the download checks only that the sheet exists.
+Slice 3, the cleaning module, on branch `feat/cleaning-module`. Write the failing tests first and show them to the user. Done when it turns today's raw files in `capstone/datasets/` into a `debt_cleaned.csv` equal to the current one. Also stop on an incomplete OGHIST sheet (no rows, or missing countries or years): the download checks only that the sheet exists.
 
 ## Decisions
 - Python modules in `capstone/pipeline`, with a thin DAG. Tasks use the project's Python, because Airflow's is a different version.
