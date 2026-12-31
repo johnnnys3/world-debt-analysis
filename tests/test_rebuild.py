@@ -204,7 +204,9 @@ def move(table, column, share, factor=1.2):
     lambda t: move(t, 'inflation_pct', 0.09),
     lambda t: move(t, 'inflation_pct', 1, factor=1.05),   # every value moved, but only a little
     lambda t: pd.concat([t, t[t.year == 2025].assign(year=2026)]),
-], ids=['4% lost', '9% moved', 'small moves', 'a year added'])
+    # 9.9% of all values moved. The lost ones still count as existing values.
+    lambda t: move(lose(t, 'inflation_pct', 0.049), 'inflation_pct', 0.104),
+], ids=['4% lost', '9% moved', 'small moves', 'a year added', 'some lost and some moved'])
 def test_a_normal_revision_passes(extra, change):
     checks.check_revision(change(extra), extra, KEYS)
 
