@@ -53,10 +53,12 @@ def blank_impossible(extra):
     """The extra indicators with impossible values made blank, and the list of what was blanked."""
     extra, blanked = extra.copy(), []
     for column, (low, high) in settings.POSSIBLE.items():
+        # Blanks are not wrong, so only look at values that are there.
         bad = extra[column].notna() & ~extra[column].between(low, high)
         blanked += [f'{row.country_code} {row.year} {column}: {value:,.1f}'
                     for row, value in zip(extra[bad].itertuples(), extra.loc[bad, column])]
         extra[column] = extra[column].mask(bad)
+    # A few are a slip at the source. Many mean the whole download is suspect.
     require(len(blanked) <= settings.MAX_IMPOSSIBLE,
             f'{len(blanked)} impossible values (limit {settings.MAX_IMPOSSIBLE}): {blanked}')
     return extra, blanked
@@ -77,6 +79,12 @@ def check_revision(new, old, keys):
     for column in old:
         before, after = old[column].notna().sum(), (old[column].notna() & new[column].notna()).sum()
         require(after >= before * (1 - settings.MAX_FILLED_DROP), f'{column} lost values: {before} filled before, {after} now')
+        # One blank year is only 4% of a column, but it can be the year the dashboards show.
+        kept = (old[column].notna() & new[column].notna()).groupby(level=keys[1]).sum()
+        had = old[column].notna().groupby(level=keys[1]).sum()
+        blank = list(had.index[(had >= settings.MIN_YEAR_VALUES) & (kept < had * (1 - settings.MAX_YEAR_DROP))])
+        require(not blank, f'{column} lost most of its values in {blank}')
+    # Count the values that changed a lot, among those filled in both files.
     for column in old.select_dtypes('number'):
         both = old[column].notna() & new[column].notna()
         moved = ((new[column] - old[column]).abs() > settings.MOVED_BY * old[column].abs())[both].sum()

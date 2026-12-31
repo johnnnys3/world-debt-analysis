@@ -37,11 +37,19 @@ OUTPUTS = [*RAW.values(), DEBT, WATCHLIST, 'datasets/model_backtest.csv', 'datas
            'models/missed_payments_quick.joblib', 'models/side_warnings.joblib']
 
 
+SCORES = ['Risk 2026', 'Risk by 2027', 'Past hit rate (%)']   # blank for countries that are already behind
+
+
+def live_year(home):
+    return int(pd.read_csv(home / DEBT, usecols=['year'])['year'].max())
+
+
 def actual(ids):
     """Without the later years, which hold only scheduled payments."""
     return ids[ids['Data_Status'] == 'Actual']
 
 
+# The file names of the snapshots, to record which ones a build used.
 def names(snapshots):
     return {source: path.name for source, path in snapshots.items()}
 
@@ -68,6 +76,7 @@ def build(home, staging):
     live_extra = live_extra[live_extra['country_code'].isin(live_watch['country_code'])]
     checks.check_revision(extra, live_extra, ['country_code', 'year'])
 
+    # The slow part. Everything is written to staging, under the names the live files have.
     debt = clean(used['ids'], used['oghist'])
     result = retrain(debt, extra)
     shutil.copyfile(used['ids'], staging / RAW['ids'])
@@ -79,7 +88,10 @@ def build(home, staging):
     for name, model in result.models.items():
         joblib.dump(model, staging / 'models' / name)
     watch = pd.read_csv(staging / WATCHLIST)
-    checks.check_watchlist(watch, previous=live_watch)
+    # Blank scores are not lost data: a country that is already behind gets none. In a new data year, blank signs
+    # are not either: some indicators arrive a year late. check_revision has already compared the older years.
+    new_year = debt['year'].max() > live_year(home)
+    checks.check_watchlist(watch, previous=live_watch[['country_code']] if new_year else live_watch.drop(columns=SCORES))
     # The files the dashboards read, with yearly signs only. The monthly refresh that follows adds the monthly ones;
     # if it fails, the dashboards still show one matching set.
     update_monthly.main(staging, pd.DataFrame())
@@ -87,6 +99,7 @@ def build(home, staging):
     record.write_text(json.dumps({'changed': True, 'data_year': int(debt['year'].max()), 'used': names(used)}))
 
 
+# The data year the user has approved, or None.
 def approved_year(home):
     path = Path(home) / 'snapshots/approved_year'
     return int(path.read_text()) if path.exists() else None
@@ -104,7 +117,8 @@ def publish(home, staging):
     used = yearly.latest(home)
     checks.require(built['used'] == names(used), f'There are newer snapshots than the ones in {staging}: build again')
     year = built['data_year']
-    if year > pd.read_csv(home / DEBT, usecols=['year'])['year'].max() and year != approved_year(home):
+    # A new data year waits, unless exactly that year was approved.
+    if year > live_year(home) and year != approved_year(home):
         return 'held'
     publish_files(staging, home, OUTPUTS)
     yearly.mark_rebuilt(home, used)
@@ -112,10 +126,11 @@ def publish(home, staging):
     return 'published'
 
 
+# Only the year that is waiting can be approved, so a typing mistake cannot approve a later one.
 def approve(home, year):
     home = Path(home)
     newest = int(actual(pd.read_csv(yearly.latest(home)['ids']))['Year'].max())
-    live = int(pd.read_csv(home / DEBT, usecols=['year'])['year'].max())
+    live = live_year(home)
     checks.require(year == newest and year > live,
                    f'Cannot approve {year}: the newest download is for {newest}, and {live} is live')
     (home / 'snapshots/approved_year').write_text(str(year))

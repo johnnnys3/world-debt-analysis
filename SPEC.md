@@ -36,7 +36,7 @@ monthly run
 
 - Country and year are unique, with no missing keys.
 - None of the 120 countries has disappeared.
-- No column lost more than 5% of its filled values since the last snapshot.
+- No column lost more than 5% of its filled values since the last rebuild, or more than half of them in one year (if it had 10 or more).
 - No more than 10% of a column's existing values moved by more than 10%.
 - No more than 10 values of the extra indicators are impossible (for example, a budget balance outside -100 to 400% of GDP). Up to 10 are made blank and listed in the log.
 - Every risk score is between 0 and 100.

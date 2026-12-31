@@ -167,7 +167,7 @@ python -m pipeline.rebuild publish --staging staging/yearly   # changes the live
 It compares the new downloads with the live files, and stops if:
 
 - a country, a column or a year is missing, or a country and year appears twice
-- a column lost more than 5% of its values
+- a column lost more than 5% of its values, or more than half of them in one year
 - more than 10% of a column's values moved by more than 10%
 - more than 10 values of the extra indicators are impossible, such as a budget balance of 413,116% of GDP. Up to 10 are made blank and listed in the output
 - the cleaning, the retraining or the checks on the watchlist fail

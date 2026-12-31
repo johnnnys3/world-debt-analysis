@@ -218,7 +218,10 @@ def test_a_normal_revision_passes(extra, change):
     # A full new year must not hide what older years lost.
     (lambda t: pd.concat([lose(t, 'inflation_pct', 0.06), t[t.year == 2024].assign(year=2026),
                           t[t.year == 2024].assign(year=2027)]), 'inflation_pct lost'),
-], ids=['6% lost', '11% moved', 'country gone', 'last year gone', 'column gone', 'loss hidden by new years'])
+    # The rows are there but the cells are blank: 4% of the column, and the whole latest year on the dashboards.
+    (lambda t: t.assign(inflation_pct=t.inflation_pct.mask(t.year == 2025)), r'inflation_pct lost most .*2025'),
+], ids=['6% lost', '11% moved', 'country gone', 'last year gone', 'column gone', 'loss hidden by new years',
+        'last year blank'])
 def test_a_suspicious_revision_is_rejected(extra, change, message):
     with pytest.raises(checks.CheckFailed, match=message):
         checks.check_revision(change(extra), extra, KEYS)
@@ -254,6 +257,21 @@ def test_the_yearly_watchlist_is_checked_too(home, staging, ids, monkeypatch, no
     snapshot(home, 2, ids=ghana_revised(ids))
     with pytest.raises(checks.CheckFailed, match='missing from the watchlist'):
         rebuild.build(home, staging)
+
+
+def test_more_countries_already_behind_is_not_lost_data(home, staging, ids, monkeypatch, no_training):
+    """They get no score on purpose, so blank scores must not count as lost values."""
+    def ten_more_behind(debt, extra):
+        result = no_training(debt, extra)
+        watch = result.datasets['watchlist_2026.csv']
+        rows = watch.index[watch['Risk 2026'].notna()][:10]
+        watch.loc[rows, ['Risk 2026', 'Risk by 2027', 'Past hit rate (%)']] = np.nan
+        watch.loc[rows, 'Level (by 2027)'] = 'Already behind (5%+ overdue)'
+        return result
+
+    monkeypatch.setattr(rebuild, 'retrain', ten_more_behind)
+    snapshot(home, 2, ids=ghana_revised(ids))
+    assert run(home, staging) == 'published'
 
 
 # --- requirement 10: all files or none ---
@@ -327,6 +345,20 @@ def test_a_new_data_year_waits_until_it_is_approved(home, staging, ids, extra, n
     assert files(home) == before   # approving publishes nothing: the next run does, after the checks
     assert run(home, staging) == 'published'
     assert pd.read_csv(home / 'datasets/debt_cleaned.csv').year.max() == 2026
+
+
+def test_a_sign_that_is_late_for_the_new_year_does_not_block_it(home, staging, ids, extra, no_training):
+    """Budget balances arrive a year late: blank in the newest year, filled in by later revisions."""
+    live = pd.read_csv(home / 'datasets/watchlist_2026.csv')
+    live.assign(**{BUDGET: -3.0}).to_csv(home / 'datasets/watchlist_2026.csv', index=False)
+    release_2026(home, 2, ids, extra)
+    assert run(home, staging) == 'held'
+
+
+def test_an_old_approval_does_not_cover_a_later_year(home, staging, ids, extra, no_training):
+    release_2026(home, 2, ids, extra)
+    (home / 'snapshots/approved_year').write_text('2025')
+    assert run(home, staging) == 'held'
 
 
 @pytest.mark.parametrize('year', [2025, 2027])
