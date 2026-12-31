@@ -85,5 +85,6 @@ def check_revision(new, old, keys):
     for column in old.select_dtypes('number'):
         both = old[column].notna() & new[column].notna()
         moved = ((new[column] - old[column]).abs() > settings.MOVED_BY * old[column].abs())[both].sum()
-        require(moved <= settings.MAX_MOVED * both.sum(),
-                f'{column} moved by more than {settings.MOVED_BY:.0%} in {moved} of {both.sum()} values')
+        existing = old[column].notna().sum()
+        require(moved <= settings.MAX_MOVED * existing,
+                f'{column} moved by more than {settings.MOVED_BY:.0%} in {moved} of {existing} values')
