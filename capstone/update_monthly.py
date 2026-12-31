@@ -20,7 +20,6 @@ import pandas as pd
 import export_powerbi
 
 HERE = Path(__file__).parent
-CUTOFF = 0.5   # same 2-year warning cut-off as app.py / Prediction.ipynb Step 8
 SERIES = {'TOTRESV': 'reserves_musd', 'CPTOTSAXNZGY': 'inflation_yoy'}
 
 
@@ -75,11 +74,13 @@ def main(home=HERE, new=None):
     total_debt, reserves_last = last_year['total_external_debt_usd'], last_year['foreign_reserves_usd']
     model_1y = joblib.load(home / 'models/missed_payments_1_year.joblib')
     model_2y = joblib.load(home / 'models/missed_payments_2_years.joblib')
+    # Models saved by Prediction.ipynb do not carry their cut-off; it chose 0.5 (Step 8).
+    cutoff = getattr(model_2y, 'warning_cutoff', 0.5)
     features = list(model_1y.feature_names_in_)   # the 21 signs, in training order
 
     new = monthly_signs(start_month()) if new is None else new
     latest = watch.set_index('country_code')
-    latest['Data as of'] = '2025 (yearly)'
+    latest['Data as of'] = f'{debt.year.max()} (yearly)'
     latest['Monthly signs updated'] = ''
     for cc, row in new.iterrows():
         if cc not in latest.index:
@@ -102,7 +103,7 @@ def main(home=HERE, new=None):
     latest.loc[scored, 'Risk 2026'] = model_1y.predict_proba(latest.loc[scored, features])[:, 1] * 100
     latest.loc[scored, 'Risk by 2027'] = model_2y.predict_proba(latest.loc[scored, features])[:, 1] * 100
     latest.loc[scored, 'Level (by 2027)'] = (latest.loc[scored, 'Risk by 2027'] / 100).map(
-        lambda v: 'High (warning)' if v >= CUTOFF else 'Medium' if v >= CUTOFF / 2 else 'Low')
+        lambda v: 'High (warning)' if v >= cutoff else 'Medium' if v >= cutoff / 2 else 'Low')
     latest['Past hit rate (%)'] = latest['Level (by 2027)'].map(watch.groupby('Level (by 2027)')['Past hit rate (%)'].first())
     for column, side in joblib.load(home / 'models/side_warnings.joblib').items():   # reserves / debt-payment warnings, all countries
         latest[column] = side['model'].predict_proba(latest[side['features']])[:, 1] * 100
