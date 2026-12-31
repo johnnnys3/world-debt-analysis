@@ -40,7 +40,8 @@ monthly run
 - No more than 10% of existing values moved by more than 10%.
 - Every risk score is between 0 and 100.
 - Average backtest AUC is at least 0.80 (today: 0.85).
-- The newest monthly figure is no more than 4 months old.
+- Monthly data is no more than 8 months old for the typical country (today: 5 months), so a few early reporters cannot hide stale data.
+- At least 30 countries have monthly values for each sign (today: reserves 42, inflation 53).
 
 The limits are starting points and live in one settings file.
 
