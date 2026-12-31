@@ -49,7 +49,6 @@ def actual(ids):
     return ids[ids['Data_Status'] == 'Actual']
 
 
-# The file names of the snapshots, to record which ones a build used.
 def names(snapshots):
     return {source: path.name for source, path in snapshots.items()}
 
@@ -76,7 +75,6 @@ def build(home, staging):
     live_extra = live_extra[live_extra['country_code'].isin(live_watch['country_code'])]
     checks.check_revision(extra, live_extra, ['country_code', 'year'])
 
-    # The slow part. Everything is written to staging, under the names the live files have.
     debt = clean(used['ids'], used['oghist'])
     result = retrain(debt, extra)
     shutil.copyfile(used['ids'], staging / RAW['ids'])
@@ -99,7 +97,6 @@ def build(home, staging):
     record.write_text(json.dumps({'changed': True, 'data_year': int(debt['year'].max()), 'used': names(used)}))
 
 
-# The data year the user has approved, or None.
 def approved_year(home):
     path = Path(home) / 'snapshots/approved_year'
     return int(path.read_text()) if path.exists() else None
@@ -117,7 +114,6 @@ def publish(home, staging):
     used = yearly.latest(home)
     checks.require(built['used'] == names(used), f'There are newer snapshots than the ones in {staging}: build again')
     year = built['data_year']
-    # A new data year waits, unless exactly that year was approved.
     if year > live_year(home) and year != approved_year(home):
         return 'held'
     publish_files(staging, home, OUTPUTS)
@@ -126,7 +122,6 @@ def publish(home, staging):
     return 'published'
 
 
-# Only the year that is waiting can be approved, so a typing mistake cannot approve a later one.
 def approve(home, year):
     home = Path(home)
     newest = int(actual(pd.read_csv(yearly.latest(home)['ids']))['Year'].max())
