@@ -85,10 +85,16 @@ def test_a_different_cutoff_reaches_every_output(result, debt, extra, monkeypatc
     assert new.models[TWO_YEARS].warning_cutoff == 0.3
     watch = new.datasets['watchlist_2026.csv'].dropna(subset='Risk by 2027')
     risk, level = watch['Risk by 2027'], watch['Level (by 2027)']
-    assert ((level == 'High (warning)') == (risk > 30)).all()
-    assert ((level == 'Low') == (risk <= 15)).all()
+    assert ((level == 'High (warning)') == (risk >= 30)).all()
+    assert ((level == 'Low') == (risk < 15)).all()
     caught = [r.datasets['model_backtest.csv']['Caught'].sum() for r in (new, result)]
     assert caught[0] > caught[1]   # a lower bar catches more
+
+
+def test_a_score_on_the_line_gets_the_higher_level():
+    """As in the backtest and the monthly refresh, so a refresh cannot change a level without a new score."""
+    levels = retraining.levels(pd.Series([0, 0.149, 0.15, 0.299, 0.3, 1]), cutoff=0.3)
+    assert list(levels) == ['Low', 'Low', 'Medium', 'Medium', 'High (warning)', 'High (warning)']
 
 
 # --- requirement 9: the same data gives the same result ---
@@ -158,3 +164,15 @@ def test_a_test_period_without_cases_stops_the_run(debt, extra):
     broken.loc[broken.year >= 2022, ['unpaid_principal_usd', 'unpaid_interest_usd']] = 0
     with pytest.raises(checks.CheckFailed, match='2022'):
         retraining.retrain(broken, extra)
+
+
+def test_a_country_without_a_row_in_the_data_year_stops_the_run(debt, extra):
+    """Without a check, Kenya would silently drop out of the watchlist."""
+    with pytest.raises(checks.CheckFailed, match='KEN'):
+        retraining.retrain(debt[(debt.country_code != 'KEN') | (debt.year < 2025)], extra)
+
+
+def test_the_auc_limit_is_checked_before_rounding(debt, extra, monkeypatch):
+    monkeypatch.setattr(retraining, 'roc_auc_score', lambda *args: 0.796)   # shown as 0.80
+    with pytest.raises(checks.CheckFailed, match='0.796'):
+        retraining.retrain(debt, extra)

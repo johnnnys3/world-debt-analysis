@@ -132,19 +132,19 @@ def backtest(data, cutoff):
                      'Caught': int(caught),
                      'False alarms': int((warned & ~behind).sum()),
                      'Warnings right (%)': round(100 * caught / max(warned.sum(), 1)),
-                     'AUC': round(roc_auc_score(check[TWO_YEARS], check['risk']), 2)})
+                     'AUC': roc_auc_score(check[TWO_YEARS], check['risk'])})
     table = pd.DataFrame(rows)
     empty = list(table.loc[table['AUC'].isna(), 'Predict years'])
     require(not empty, f'The backtest has no AUC for {empty}: nobody fell behind, or everybody did')
     auc = table['AUC'].mean()
     require(auc >= settings.MIN_BACKTEST_AUC,
-            f'The average backtest AUC is {auc:.2f}; the limit is {settings.MIN_BACKTEST_AUC}')
-    return table
+            f'The average backtest AUC is {auc:.3f}; the limit is {settings.MIN_BACKTEST_AUC}')
+    return table.round({'AUC': 2})   # after the check, or 0.796 would pass as 0.80
 
 
 def levels(scores, cutoff):
-    """scores: 0 to 1."""
-    return pd.cut(scores, bins=[0, cutoff / 2, cutoff, 1], labels=LEVELS, include_lowest=True)
+    """scores: 0 to 1. A score on the line gets the higher level, as in the monthly refresh."""
+    return pd.cut(scores, bins=[0, cutoff / 2, cutoff, np.inf], labels=LEVELS, right=False)
 
 
 def past_hit_rates(data, cutoff):
@@ -203,8 +203,11 @@ def watchlist(df, model_1y, model_2y, hit_rates, side):
 
 def retrain(debt, extra):
     df = add_signs(debt, extra)
+    now = df[df['year'] == df['year'].max()]
+    gone = sorted(set(df['country_code']) - set(now['country_code']))
+    require(not gone, f'No row in the data year for {gone}')
     # A blank share would be shown as "Already behind".
-    blank = df.loc[(df['year'] == df['year'].max()) & df['unpaid_pct_of_debt'].isna(), 'country_code']
+    blank = now.loc[now['unpaid_pct_of_debt'].isna(), 'country_code']
     require(blank.empty, f'No overdue share in the data year for {sorted(blank)}')
     # Learn only from countries that were not yet behind, in years where we know what happened next.
     on_time = df[df['unpaid_pct_of_debt'] < BEHIND]

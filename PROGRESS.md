@@ -14,7 +14,7 @@ An Airflow pipeline that keeps the debt dashboards current: a monthly refresh, p
 | 4. Retraining module (`pipeline/retraining.py`) | Built on `feat/retraining-module`, pull request waiting for the user. Gives the current three datasets byte for byte, and models with the same scores |
 | 5. Full flow: publish revisions, hold a new data year (needs 1, 2, 4) | Next, after 4 is merged |
 
-Tests: `.venv/bin/python -m pytest -q`, 81 passed (about 3 minutes, mostly training). `-m live` checks the real World Bank: 3 passed on 31 December 2026.
+Tests: `.venv/bin/python -m pytest -q`, 84 passed (about 3 minutes, mostly training). `-m live` checks the real World Bank: 3 passed on 31 December 2026.
 
 Unchecked: a Power BI refresh, and a full scheduler run since the review fixes (the three steps were re-run outside Airflow).
 
@@ -22,7 +22,7 @@ Unchecked: a Power BI refresh, and a full scheduler run since the review fixes (
 Slice 5, the full flow, on a new branch from `main` after slice 4 is merged. First agree the range check with the user (see Somalia below). Write the failing tests first and show them. Done when requirements 6-10 and 12 in `SPEC.md` pass, and one full run succeeds in Airflow.
 
 Left for slice 5 by the review of slice 4:
-- Run `check_watchlist` on the yearly watchlist too. A country with no row in the last data year drops out of it without an error.
+- Run `check_watchlist` on the yearly watchlist too. Retraining stops only on countries that the debt data still has in earlier years.
 - Publish the datasets and models together. The app keeps loaded models until it is restarted, but re-reads the watchlist every hour, so after a rebuild it can mix a new watchlist with the old cut-off.
 - The monthly refresh takes hit rates from the levels in the yearly watchlist. If no country is High there, a country that becomes High later has a blank hit rate, and the app shows "nan%".
 - `BASE_RATE = 8.5` in `app.py` does not follow a retrain.
