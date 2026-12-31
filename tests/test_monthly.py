@@ -10,7 +10,7 @@ import pandas as pd
 import pytest
 
 import update_monthly
-from pipeline import checks, monthly, publish, settings
+from pipeline import checks, monthly, publish, rebuild, settings
 
 # The real project files. Tests read or copy them, and never write to them.
 CAPSTONE = Path(__file__).parent.parent / 'capstone'
@@ -130,15 +130,13 @@ def test_failed_rebuild_cannot_be_published(home, staging, monkeypatch):
 
 # --- after a yearly rebuild ---
 
-def test_a_refresh_from_before_the_rebuild_cannot_be_published(home, staging, monkeypatch):
-    """Someone re-runs an old failed publish. It would put old scores next to the new models."""
-    monkeypatch.setattr(update_monthly, 'fetch', fake_fetch(TODAY - 1))
-    monthly.download(staging)
-    monthly.build(home, staging, today=TODAY)
-    path = home / 'models/missed_payments_2_years.joblib'
-    model = joblib.load(path)
-    model.warning_cutoff = 0.3
-    joblib.dump(model, path)
+@pytest.mark.parametrize('name', [n for n in rebuild.OUTPUTS if n not in monthly.OUTPUTS])
+def test_a_refresh_from_before_the_rebuild_cannot_be_published(home, staging, name):
+    """Someone re-runs an old failed publish. It would put old results next to the new yearly files."""
+    for folder in ('datasets', 'models'):
+        shutil.copytree(home / folder, staging / folder)
+    (staging / 'CHECKED').touch()   # what a finished build leaves behind
+    (home / name).write_bytes((home / name).read_bytes() + b' ')
     before = live_bytes(home)
     with pytest.raises(checks.CheckFailed, match='yearly data changed'):
         monthly.publish(home, staging)
