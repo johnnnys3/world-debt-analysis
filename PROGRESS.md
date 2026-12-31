@@ -1,5 +1,5 @@
 # Progress
-Updated: 2026-12-31 20:58
+Updated: 2026-12-31 21:12
 
 ## Goal
 An Airflow pipeline that keeps the debt dashboards current: a monthly refresh, plus a rebuild and retrain when the World Bank changes the yearly data. Requirements: `SPEC.md`. Terms: `CONTEXT.md`.
@@ -10,8 +10,8 @@ An Airflow pipeline that keeps the debt dashboards current: a monthly refresh, p
 |---|---|
 | 1. Monthly refresh in Airflow | Merged (pull requests 1 and 2). Linked into `~/airflow/dags`, loads without errors, paused |
 | 2. Yearly downloads, snapshots, change detection (requirements 1-4) | Merged (pull request 3). Run by hand; not in the DAG until slice 5 |
-| 3. Cleaning module (`pipeline/cleaning.py`) | Built, pull request open from `feat/cleaning-module`. Gives the current `debt_cleaned.csv` byte for byte |
-| 4. Retraining module (needs 3) | Next |
+| 3. Cleaning module (`pipeline/cleaning.py`) | Merged (pull request 4). Gives the current `debt_cleaned.csv` byte for byte |
+| 4. Retraining module (needs 3) | Next. Branch `feat/retraining-module`, only this handover so far |
 | 5. Full flow: publish revisions, hold a new data year (needs 1, 2, 4) | To do |
 
 Tests: `.venv/bin/python -m pytest -q`, 65 passed. `-m live` checks the real World Bank: 3 passed on 31 December 2026.
@@ -19,7 +19,7 @@ Tests: `.venv/bin/python -m pytest -q`, 65 passed. `-m live` checks the real Wor
 Unchecked: a Power BI refresh, and a full scheduler run since the review fixes (the three steps were re-run outside Airflow).
 
 ## Next step
-Once the slice 3 pull request is merged: slice 4, the retraining module, on a new branch `feat/retraining-module` from `main`. Write the failing tests first and show them to the user. Done when it turns `clean(...)` and `world_bank_extra.csv` from `capstone/datasets/` into `watchlist_2026`, `model_backtest` and `behind_rates` equal to the current files.
+Slice 4, the retraining module, on branch `feat/retraining-module`. Write the failing tests first and show them to the user. Done when it turns `clean(...)` and `world_bank_extra.csv` from `capstone/datasets/` into `watchlist_2026`, `model_backtest` and `behind_rates` equal to the current files.
 
 ## Decisions
 - Python modules in `capstone/pipeline`, with a thin DAG. Tasks use the project's Python, because Airflow's is a different version.
