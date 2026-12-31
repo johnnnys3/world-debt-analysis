@@ -13,6 +13,8 @@ An analysis of the external debt of 120 developing countries (2000–2025) using
 | [`export_powerbi.py`](capstone/export_powerbi.py) | Builds `datasets/powerbi_data.xlsx`, the data behind the Power BI dashboard |
 | [`build_world_debt_report.py`](capstone/build_world_debt_report.py) | Writes the 6 dashboard pages into a Power BI project |
 | [`update_monthly.py`](capstone/update_monthly.py) | Pulls fresh World Bank data, rescores countries and rebuilds the Power BI data |
+| [`pipeline/`](capstone/pipeline) | The same monthly refresh as a pipeline: builds in a staging folder, checks the data, then publishes |
+| [`debt_pipeline.py`](dags/debt_pipeline.py) | Airflow schedule for the pipeline |
 | [`POWERBI.md`](capstone/POWERBI.md) | Step-by-step guide to the Power BI dashboard |
 
 ## The dashboard
@@ -58,5 +60,43 @@ streamlit run capstone/app.py
 ```bash
 python capstone/update_monthly.py
 ```
+
+## Monthly pipeline (Airflow)
+
+On the 5th of each month at 09:00 UTC, Airflow downloads the latest reserves and inflation figures, rescores every country and rebuilds `watchlist_latest.csv` and `powerbi_data.xlsx`. Everything is built in `capstone/staging/` first. If a check fails, the live files stay as they were and you get a macOS notification.
+
+`update_monthly.py` does the same refresh by hand, but without the checks or staging.
+
+**Set up once.** Tested with Airflow 3.4.1. From the project folder:
+
+```bash
+ln -s "$PWD/dags/debt_pipeline.py" ~/airflow/dags/debt_pipeline.py
+```
+
+The pipeline runs with `capstone/bin/python`. If you made `.venv` as in "Run it", point to that before you start Airflow:
+
+```bash
+export DEBT_PIPELINE_PYTHON="$PWD/.venv/bin/python"
+```
+
+Then start Airflow and switch on `debt_pipeline` in its web page.
+
+**Good to know**
+
+- Runs happen only while Airflow is on. After a gap, the latest missed run starts when Airflow is back.
+- After a run, open Power BI and choose **Refresh**, then save.
+- The pipeline does not commit the refreshed files to git.
+- The limits for the checks are in [`settings.py`](capstone/pipeline/settings.py).
+- If the Mac shuts down during `publish`, run that step again so both files match.
+- A failed run leaves its files in `capstone/staging/` so you can look at them. They are safe to delete.
+
+## Tests
+
+```bash
+pip install pytest
+python -m pytest
+```
+
+The Airflow tests are skipped if Airflow is not in `~/airflow/.venv`. Set `AIRFLOW_PYTHON` to point to another install.
 
 Trained models are saved in `capstone/models/`.
