@@ -5,6 +5,7 @@ Runs on a copy of the real datasets and models, with a fake World Bank download.
 import shutil
 from pathlib import Path
 
+import joblib
 import pandas as pd
 import pytest
 
@@ -125,6 +126,34 @@ def test_failed_rebuild_cannot_be_published(home, staging, monkeypatch):
     with pytest.raises(checks.CheckFailed, match='has not passed'):
         monthly.publish(home, staging)
     assert live_bytes(home) == before
+
+
+# --- after a yearly rebuild ---
+
+# Rescore without any monthly news, and skip the workbook.
+def rescore(home, monkeypatch):
+    monkeypatch.setattr(update_monthly.export_powerbi, 'main', lambda home: None)
+    update_monthly.main(home, pd.DataFrame())
+    return pd.read_csv(home / WATCHLIST)
+
+
+def test_levels_use_the_cutoff_of_the_retrained_model(home, monkeypatch):
+    path = home / 'models/missed_payments_2_years.joblib'
+    model = joblib.load(path)
+    model.warning_cutoff = 0.3
+    joblib.dump(model, path)
+    watch = rescore(home, monkeypatch).dropna(subset='Risk by 2027')
+    risk = watch['Risk by 2027']
+    assert risk.between(30, 50).any()   # countries that the old 0.5 would not warn about
+    assert ((watch['Level (by 2027)'] == 'High (warning)') == (risk >= 30)).all()
+    assert ((watch['Level (by 2027)'] == 'Low') == (risk < 15)).all()
+
+
+def test_yearly_label_names_the_data_year(home, monkeypatch):
+    path = home / 'datasets/debt_cleaned.csv'
+    debt = pd.read_csv(path)
+    debt.assign(year=debt.year + 1).to_csv(path, index=False)
+    assert set(rescore(home, monkeypatch)['Data as of']) == {'2026 (yearly)'}
 
 
 # --- the checks ---

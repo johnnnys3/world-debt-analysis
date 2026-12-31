@@ -1,0 +1,178 @@
+"""Retraining: debt_cleaned + the five extra indicators -> the watchlist, the backtest, the behind rates and the models.
+
+Uses today's files in datasets/, and copies of them with one thing broken. Never the snapshots:
+the World Bank has revised that data, so it does not give the current files.
+"""
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+import pytest
+
+from pipeline import checks, cleaning, retraining
+
+CAPSTONE = Path(__file__).parent.parent / 'capstone'
+DATASETS = CAPSTONE / 'datasets'
+ONE_YEAR, TWO_YEARS = 'missed_payments_1_year.joblib', 'missed_payments_2_years.joblib'
+QUICK, SIDE = 'missed_payments_quick.joblib', 'side_warnings.joblib'
+
+
+# Read once, because cleaning and training are slow. A test that breaks a table makes its own copy.
+@pytest.fixture(scope='module')
+def debt():
+    return cleaning.clean(DATASETS / 'Developing_Countries_WB_Debt_2000_2026.csv', DATASETS / 'OGHIST_2026_10_08.xlsx')
+
+
+@pytest.fixture(scope='module')
+def extra():
+    return pd.read_csv(DATASETS / 'world_bank_extra.csv')
+
+
+@pytest.fixture(scope='module')
+def result(debt, extra):
+    """.datasets and .models: file name -> what goes in that file."""
+    return retraining.retrain(debt, extra)
+
+
+def as_file(table):
+    return table.to_csv(index=False).encode()
+
+
+# --- requirement 5: the published method ---
+
+@pytest.mark.parametrize('name', ['watchlist_2026.csv', 'model_backtest.csv', 'behind_rates.csv'])
+def test_todays_files_give_the_current_datasets(result, name):
+    assert as_file(result.datasets[name]) == (DATASETS / name).read_bytes()
+
+
+def saved(name):
+    return joblib.load(CAPSTONE / 'models' / name)
+
+
+def test_retrained_models_score_like_the_saved_ones(result):
+    """The app and the monthly refresh load these files, so what is inside must keep its shape too."""
+    watch = pd.read_csv(DATASETS / 'watchlist_2026.csv')
+
+    def same_scores(new, old):
+        signs = watch[list(old.feature_names_in_)]
+        np.testing.assert_array_equal(new.predict_proba(signs), old.predict_proba(signs))
+
+    assert set(result.models) == {ONE_YEAR, TWO_YEARS, QUICK, SIDE}
+    for name in (ONE_YEAR, TWO_YEARS):
+        same_scores(result.models[name], saved(name))
+
+    quick, old_quick = result.models[QUICK], saved(QUICK)
+    same_scores(quick['model'], old_quick['model'])
+    assert (quick['features'], quick['cutoff']) == (old_quick['features'], old_quick['cutoff'])
+
+    side, old_side = result.models[SIDE], saved(SIDE)
+    assert list(side) == list(old_side)
+    for column, old in old_side.items():
+        same_scores(side[column]['model'], old['model'])
+        assert {k: v for k, v in side[column].items() if k != 'model'} == {k: v for k, v in old.items() if k != 'model'}
+
+
+def test_the_warning_cutoff_travels_with_the_2_year_model(result):
+    """The monthly refresh needs it. Kept on the model, the two can never come from different rebuilds."""
+    assert result.models[TWO_YEARS].warning_cutoff == 0.5
+
+
+def test_a_different_cutoff_reaches_every_output(result, debt, extra, monkeypatch):
+    """Today's cut-off is also the old fixed value, so only another one shows that nothing is written in."""
+    monkeypatch.setattr(retraining, 'choose_cutoff', lambda *args, **kwargs: 0.3)
+    new = retraining.retrain(debt, extra)
+    assert new.models[TWO_YEARS].warning_cutoff == 0.3
+    watch = new.datasets['watchlist_2026.csv'].dropna(subset='Risk by 2027')
+    risk, level = watch['Risk by 2027'], watch['Level (by 2027)']
+    assert ((level == 'High (warning)') == (risk >= 30)).all()
+    assert ((level == 'Low') == (risk < 15)).all()
+    caught = [r.datasets['model_backtest.csv']['Caught'].sum() for r in (new, result)]
+    assert caught[0] > caught[1]   # a lower bar catches more
+
+
+def test_a_score_on_the_line_gets_the_higher_level():
+    """As in the backtest and the monthly refresh, so a refresh cannot change a level without a new score."""
+    levels = retraining.levels(pd.Series([0, 0.149, 0.15, 0.299, 0.3, 1]), cutoff=0.3)
+    assert list(levels) == ['Low', 'Low', 'Medium', 'Medium', 'High (warning)', 'High (warning)']
+
+
+# --- requirement 9: the same data gives the same result ---
+
+def test_the_order_of_the_rows_does_not_matter(result, debt, extra):
+    again = retraining.retrain(debt.sample(frac=1, random_state=1), extra.sample(frac=1, random_state=1))
+    for name, table in result.datasets.items():
+        assert as_file(again.datasets[name]) == as_file(table), name
+
+
+# --- requirement 8: a new data year can be built and held ---
+
+def test_a_new_data_year_is_scored(result, debt, extra):
+    """The notebook has 2025 written in. Here 2026 is a copy of 2025, so nothing changed since the year before."""
+    def add_2026(table):
+        return pd.concat([table, table[table.year == 2025].assign(year=2026)])
+
+    new = retraining.retrain(add_2026(debt), add_2026(extra)).datasets
+    watch, today = new['watchlist_2026.csv'], result.datasets['watchlist_2026.csv']
+    assert len(watch) == 120
+    assert (watch.unpaid_change_1y.dropna() == 0).all()   # 2026 against 2025, not 2025 against 2024
+    assert list(watch.columns) == list(today.columns)     # the names stay: the dashboards read them
+    assert new['model_backtest.csv']['Predict years'].iloc[-1] == '2022–2024'   # one more year has a known answer
+
+
+# --- requirement 6: stop on bad data ---
+
+def country_missing(extra):
+    return extra[extra.country_code != 'GHA']
+
+
+def year_missing(extra):
+    return extra[extra.year != 2025]
+
+
+def row_twice(extra):
+    """Would give Ghana two rows for 2010, and count it twice in the training."""
+    return pd.concat([extra, extra[(extra.country_code == 'GHA') & (extra.year == 2010)]])
+
+
+@pytest.mark.parametrize('fault, message', [(country_missing, 'GHA'), (year_missing, '2025'), (row_twice, 'GHA')])
+def test_bad_extra_indicators_stop_the_run(debt, extra, fault, message):
+    with pytest.raises(checks.CheckFailed, match=message):
+        retraining.retrain(debt, fault(extra))
+
+
+def test_a_model_that_cannot_predict_stops_the_run(debt, extra):
+    """Overdue amounts dealt out at random: nothing is left to learn, so the backtest must fail its limit."""
+    unpaid = ['unpaid_principal_usd', 'unpaid_interest_usd']
+    broken = debt.copy()
+    broken[unpaid] = debt[unpaid].sample(frac=1, random_state=1).to_numpy()
+    with pytest.raises(checks.CheckFailed, match='AUC'):
+        retraining.retrain(broken, extra)
+
+
+def test_a_blank_overdue_amount_in_the_data_year_stops_the_run(debt, extra):
+    """Without a check, Kenya would get no score and the label "Already behind"."""
+    broken = debt.copy()
+    broken.loc[(broken.country_code == 'KEN') & (broken.year == 2025), 'unpaid_interest_usd'] = np.nan
+    with pytest.raises(checks.CheckFailed, match='KEN'):
+        retraining.retrain(broken, extra)
+
+
+def test_a_test_period_without_cases_stops_the_run(debt, extra):
+    """Its AUC is blank, and an average skips blanks. Here the overdue amounts arrive as zeros from 2022."""
+    broken = debt.copy()
+    broken.loc[broken.year >= 2022, ['unpaid_principal_usd', 'unpaid_interest_usd']] = 0
+    with pytest.raises(checks.CheckFailed, match='2022'):
+        retraining.retrain(broken, extra)
+
+
+def test_a_country_without_a_row_in_the_data_year_stops_the_run(debt, extra):
+    """Without a check, Kenya would silently drop out of the watchlist."""
+    with pytest.raises(checks.CheckFailed, match='KEN'):
+        retraining.retrain(debt[(debt.country_code != 'KEN') | (debt.year < 2025)], extra)
+
+
+def test_the_auc_limit_is_checked_before_rounding(debt, extra, monkeypatch):
+    monkeypatch.setattr(retraining, 'roc_auc_score', lambda *args: 0.796)   # shown as 0.80
+    with pytest.raises(checks.CheckFailed, match='0.796'):
+        retraining.retrain(debt, extra)

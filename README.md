@@ -16,6 +16,7 @@ An analysis of the external debt of 120 developing countries (2000–2025) using
 | [`pipeline/`](capstone/pipeline) | The same monthly refresh as a pipeline: builds in a staging folder, checks the data, then publishes |
 | [`pipeline/yearly.py`](capstone/pipeline/yearly.py) | Downloads the yearly sources, keeps a snapshot of each change and says whether a rebuild is due |
 | [`pipeline/cleaning.py`](capstone/pipeline/cleaning.py) | Cleans the raw debt data with the method of `Cleaning.ipynb`, and stops if the data is broken |
+| [`pipeline/retraining.py`](capstone/pipeline/retraining.py) | Refits the published models and rebuilds the watchlist with the method of `Prediction.ipynb`, and stops if the result is not good enough |
 | [`debt_pipeline.py`](dags/debt_pipeline.py) | Airflow schedule for the pipeline |
 | [`POWERBI.md`](capstone/POWERBI.md) | Step-by-step guide to the Power BI dashboard |
 
@@ -124,6 +125,31 @@ It stops with a message if:
 - **Debt data:** a country and year appears twice, a country, code or year is blank, or a country has no debt figures at all.
 - **Income classifications:** a country or year is missing, a country appears twice or never has a label, a label is unknown, or more than 4 countries have no label in the same year. Smaller gaps are filled with the country's label from the year before, or else the year after.
 
+## Retraining
+
+`pipeline/retraining.py` does the same work as the final part of `Prediction.ipynb`. From the cleaned debt data and `world_bank_extra.csv` in `capstone/datasets/` it gives exactly the current `watchlist_2026.csv`, `model_backtest.csv` and `behind_rates.csv`, and models that score the same as the saved ones. It returns the tables and models and saves nothing, and no schedule calls it yet. It takes about half a minute:
+
+```bash
+cd capstone
+python -c "
+import pandas as pd
+from pipeline.cleaning import clean
+from pipeline.retraining import retrain
+debt = clean('datasets/Developing_Countries_WB_Debt_2000_2026.csv', 'datasets/OGHIST_2026_10_08.xlsx')
+result = retrain(debt, pd.read_csv('datasets/world_bank_extra.csv'))
+print(result.datasets['model_backtest.csv'])"
+```
+
+The type of model and its settings stay as published, so years can be compared. Only the warning cut-offs are chosen again, with the notebook's rule. The 2-year cut-off is stored on the 2-year model as `warning_cutoff`; the monthly refresh and the Streamlit app read it from there, and use 0.5 for models saved by the notebook.
+
+It stops with a message if:
+
+- **Extra indicators:** a country and year of the debt data has no row, or a country and year appears twice. A row with blank values is allowed.
+- **Debt data:** a country has no row in the data year, or no overdue amount or no total debt in the data year, so its overdue share is unknown.
+- **Backtest:** the average AUC over the five test periods is under 0.80, or a period has no AUC because no country fell behind in it.
+
+The column names (`Risk 2026`, `Risk by 2027`) do not change when a new data year is added.
+
 ## Tests
 
 ```bash
@@ -131,7 +157,7 @@ pip install pytest
 python -m pytest
 ```
 
-The tests use a fake World Bank. To check against the real one as well (the first of these will fail once the World Bank revises its debt figures for 2000-2025):
+The tests take about three minutes, mostly for training models. They use a fake World Bank. To check against the real one as well (the first of these will fail once the World Bank revises its debt figures for 2000-2025):
 
 ```bash
 python -m pytest -m live

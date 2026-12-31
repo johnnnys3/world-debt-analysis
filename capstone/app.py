@@ -12,7 +12,6 @@ import streamlit as st
 from export_powerbi import FEATURES, SIDE_CUTOFF, add_lookups
 
 HERE = Path(__file__).parent
-CUTOFF = 0.5   # 2-year warning cut-off, chosen on 2006–2014 in Prediction.ipynb, Step 8
 BASE_RATE = 8.5   # % of all country-years that fell behind within 2 years (test years 2016–2023)
 
 
@@ -68,6 +67,8 @@ def start_value(value, fallback, top):
 
 st.set_page_config(page_title='Debt Default Early Warning', page_icon='📉', layout='wide')
 model_1y, model_2y = load_models()
+# 2-year warning cut-off. Models saved by Prediction.ipynb do not carry it; it chose 0.5 (Step 8).
+CUTOFF = getattr(model_2y, 'warning_cutoff', 0.5)
 side = load_side()
 watch, backtest = load_data()
 watch = add_lookups(watch)   # shared with Power BI export: side-score blanks + already-behind rates
