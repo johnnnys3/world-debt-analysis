@@ -4,7 +4,7 @@ Requirements: `SPEC.md`. Terms: `CONTEXT.md`.
 
 | Slice | Status |
 |---|---|
-| 1. Monthly refresh in Airflow | Built, in review |
+| 1. Monthly refresh in Airflow | Built, in review (pull request 1) |
 | 2. Yearly downloads, snapshots, change detection | Next |
 | 3. Cleaning module | To do |
 | 4. Retraining module (needs 3) | To do |

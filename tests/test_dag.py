@@ -30,11 +30,21 @@ with mock.patch("airflow.timetables.trigger.utcnow", return_value=now):
     after_gap = timetable.next_dagrun_info(
         last_automated_data_interval=DataInterval.exact(last),
         restriction=TimeRestriction(earliest=None, latest=None, catchup=dag.catchup))
+# Call the failure alert where osascript is missing, and where it hangs. Neither may raise.
+def alert_survives(error):
+    with mock.patch.object(module.subprocess, "run", side_effect=error):
+        try:
+            module.notify_failure({"task_instance": mock.Mock(task_id="publish")})
+            return True
+        except Exception:
+            return False
 # Airflow may print other things too, so mark where our answer starts.
 print("RESULT" + json.dumps({
     "id": dag.dag_id, "tasks": [t.task_id for t in dag.topological_sort()],
     "after_gap": after_gap.logical_date.isoformat()[:16], "max_active_runs": dag.max_active_runs,
     "retries": {t.task_id: t.retries for t in dag.tasks},
+    "alert_survives": {"missing": alert_survives(FileNotFoundError("osascript")),
+                       "hangs": alert_survives(module.subprocess.TimeoutExpired("osascript", 30))},
     "alerts": all(t.on_failure_callback for t in dag.tasks)}))
 '''
 
@@ -72,3 +82,7 @@ def test_only_the_download_retries(dag):
 
 def test_every_step_alerts_on_failure(dag):
     assert dag['alerts']
+
+
+def test_a_broken_alert_does_not_raise(dag):
+    assert dag['alert_survives'] == {'missing': True, 'hangs': True}

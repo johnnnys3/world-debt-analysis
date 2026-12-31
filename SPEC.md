@@ -25,12 +25,12 @@ monthly run
 | 5 | Clean and retrain in Python modules using the published method | From today's raw files, `debt_cleaned`, `watchlist_2026`, `model_backtest` and `behind_rates` equal the current files |
 | 6 | Stop on bad data | Each check below has a test with bad input, and the live files stay unchanged |
 | 7 | Publish revisions automatically | A changed value in an existing year reaches the live files after the checks pass |
-| 8 | Hold a new data year | A simulated 2026 release stays in staging until approved, and the live files stay unchanged |
+| 8 | Hold a new data year | A simulated 2026 release stays in staging until approved. The live yearly data and models stay unchanged, while the monthly refresh keeps updating `watchlist_latest.csv` and `powerbi_data.xlsx` from them |
 | 9 | Safe to re-run | Running twice on the same inputs gives the same datasets |
 | 10 | Never leave a half-published set | A failure during publishing restores the previous files |
 | 11 | Run monthly in the existing Airflow | The DAG loads without errors and one full run succeeds in Airflow 3.4.1 |
 | 12 | Make failures visible | A failed or held run shows in Airflow and raises a macOS notification |
-| 13 | Keep today's consumers working | File names and columns stay the same; the Streamlit app opens on pipeline output |
+| 13 | Keep today's consumers working | Each monthly run rewrites `watchlist_latest.csv` (read by the Streamlit app) and `powerbi_data.xlsx` (read by Power BI) with the current signs and scores. File names and columns stay the same, and the Streamlit app opens on the result |
 
 ## Data checks (a failure stops the run)
 
@@ -40,7 +40,11 @@ monthly run
 - No more than 10% of existing values moved by more than 10%.
 - Every risk score is between 0 and 100.
 - Average backtest AUC is at least 0.80 (today: 0.85).
-- Monthly data is no more than 8 months old for the typical country (today: 5 months), so a few early reporters cannot hide stale data.
+- Monthly data is no more than 8 months old for the typical country (today: 5 months), so a few early reporters cannot hide stale data. The rule:
+  - Reserves and inflation are checked separately, and both must pass.
+  - Only our 120 countries count, and only those with a value for that sign. For reserves, that also needs the same month two years earlier.
+  - Each country's month is the latest one with a value. The typical country is the median month; with an even number of countries, the newer of the two middle ones.
+  - Age is the number of calendar months from that month to the month of the run. 8 passes and 9 fails.
 - At least 30 countries have monthly values for each sign (today: reserves 42, inflation 53).
 
 The limits are starting points and live in one settings file.

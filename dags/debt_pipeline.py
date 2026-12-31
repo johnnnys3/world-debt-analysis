@@ -22,9 +22,12 @@ def notify_failure(context):
     """macOS notification. The full error is in the task log."""
     message = f"{context['task_instance'].task_id} failed. Live data was not changed. See the Airflow log."
     # The message is passed as an argument, not pasted into the script, so quotes in it cannot break anything.
-    # check=False: a failed notification must not hide the real error.
-    subprocess.run(['osascript', '-e', 'on run argv', '-e', 'display notification (item 1 of argv) with title "Debt pipeline"',
-                    '-e', 'end run', message], check=False, timeout=30)
+    # A failed notification must not hide the real error, so nothing here may raise.
+    try:
+        subprocess.run(['osascript', '-e', 'on run argv', '-e', 'display notification (item 1 of argv) with title "Debt pipeline"',
+                        '-e', 'end run', message], check=False, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as error:   # not a Mac, or osascript hung
+        print(f'Could not show the notification: {error}')
 
 
 # One Airflow task that runs one pipeline step. The quotes matter because the project path has spaces.
