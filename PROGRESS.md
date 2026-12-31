@@ -19,7 +19,7 @@ Tests: `.venv/bin/python -m pytest -q`, 46 passed. `-m live` checks the real Wor
 Unchecked: a Power BI refresh, and a full scheduler run since the review fixes (the three steps were re-run outside Airflow).
 
 ## Next step
-Slice 3, the cleaning module, on a new branch from `main` once slice 2 is merged. Write the failing tests first and show them to the user. Done when it turns today's raw files in `capstone/datasets/` into a `debt_cleaned.csv` equal to the current one.
+Slice 3, the cleaning module, on a new branch from `main` once slice 2 is merged. Write the failing tests first and show them to the user. Done when it turns today's raw files in `capstone/datasets/` into a `debt_cleaned.csv` equal to the current one. Also stop on an incomplete OGHIST sheet (no rows, or missing countries or years): the download checks only that the sheet exists.
 
 ## Decisions
 - Python modules in `capstone/pipeline`, with a thin DAG. Tasks use the project's Python, because Airflow's is a different version.

@@ -98,7 +98,12 @@ cd capstone
 python -m pipeline.yearly download
 ```
 
-This takes about a minute. It downloads the debt data, the five extra indicators and the income classifications, and saves each one in `capstone/snapshots/` only if its content changed. Then it lists the sources that changed since the last rebuild. If a page, a country or a whole column is missing from any source, nothing is saved. It does not yet check for single lost or unlikely values.
+This takes about a minute. It downloads the debt data, the five extra indicators and the income classifications, and saves each one in `capstone/snapshots/` only if its content changed. Then it lists the sources that changed since the last rebuild. Nothing is saved for any source if one of these checks fails:
+
+- **Debt data and extra indicators:** every page arrived, all 120 countries are there, and no column is completely empty.
+- **Income classifications:** the file opens as a workbook and has the sheet `Country Analytical History`. What is in the sheet is not checked, so an empty sheet or missing countries would be saved.
+
+Single lost or unlikely values are not checked yet in any source.
 
 It is not in the Airflow schedule yet, and nothing rebuilds from the snapshots yet. The dashboards still use the files in `capstone/datasets/`. Snapshots stay on this computer and are not in git.
 
