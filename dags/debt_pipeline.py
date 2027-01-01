@@ -13,7 +13,9 @@ from airflow.sdk import DAG
 
 # resolve() follows the link in ~/airflow/dags back to the real project folder.
 CAPSTONE = Path(__file__).resolve().parent.parent / 'capstone'
-PYTHON = os.environ.get('DEBT_PIPELINE_PYTHON', str(CAPSTONE / 'bin/python'))   # the project's Python, not Airflow's
+# The project's Python, not Airflow's: the one you name, else .venv from the README, else the older one in capstone/.
+VENV = CAPSTONE.parent / '.venv/bin/python'
+PYTHON = os.environ.get('DEBT_PIPELINE_PYTHON') or str(VENV if VENV.exists() else CAPSTONE / 'bin/python')
 # One work folder per run. Airflow replaces {{ run_id }} with the id of the run (the f-string needs four braces for two).
 STAGING = f'{CAPSTONE}/staging/{{{{ run_id }}}}'
 # Not the same folder: the monthly publish deletes its own, and a held rebuild must stay to be looked at.
