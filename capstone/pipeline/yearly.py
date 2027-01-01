@@ -84,7 +84,7 @@ def get(url):
     """The only place that uses the network. One failed request should not waste the other 45."""
     # The OGHIST server refuses Python's default client name.
     request = urllib.request.Request(url, headers={'User-Agent': 'data-pipeline/1.0'})
-    # About 3.5 minutes of waiting in all: after the Mac wakes up, the network needs time to come back.
+    # About 3.5 minutes of waiting in all: after a computer wakes up, the network needs time to come back.
     for wait in (5, 20, 60, 120, None):
         try:
             return urllib.request.urlopen(request, timeout=180).read()

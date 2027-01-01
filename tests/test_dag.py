@@ -89,7 +89,7 @@ def test_only_the_downloads_retry(dag):
     assert set(dag['retries'].values()) == {0}   # a failed data check will not fix itself
 
 
-def test_the_downloads_keep_trying_while_the_mac_sleeps(dag):
+def test_the_downloads_keep_trying_while_the_computer_sleeps(dag):
     assert dag['retry_hours']['download_yearly'] >= 12
     assert dag['retry_hours']['download_monthly'] >= 12
 

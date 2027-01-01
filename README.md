@@ -124,14 +124,13 @@ Then start Airflow and switch on `debt_pipeline` in its web page.
 **Good to know**
 
 - Runs happen only while Airflow is on. After a gap, the latest missed run starts when Airflow is back.
-- The Mac must be awake and online. A failed download is tried 3 more times, 10 minutes apart, and then the run fails.
+- The computer must be awake and online for the work to go on. A failed download is tried again every 15 minutes, up to 48 times, so the run survives some hours of sleep or no network. You hear about a download that keeps failing only after that, at least 12 hours later.
 - After a run, open Power BI and choose **Refresh**, then save.
 - The pipeline does not commit the refreshed files to git.
 - The limits for the checks are in [`settings.py`](capstone/pipeline/settings.py).
 - The two publish steps never overlap: if you start one by hand while the other is busy, it waits for it to finish.
-- The Mac may sleep while a download runs or waits: the step tries again every 15 minutes, for at least 12 hours. So you hear about a download that keeps failing only after that time.
-- The other steps do not retry. If the Mac sleeps for more than 5 minutes during one of them, Airflow marks it as failed: clear that step in the web page to go on.
-- If the Mac shuts down during `publish` or `publish_yearly`, run that step again so all files match.
+- The other steps do not retry. If the computer sleeps for more than 5 minutes during one of them, Airflow may mark it as failed. Clear that step in the web page only if it shows as failed.
+- If the computer shuts down during `publish` or `publish_yearly`, run that step again so all files match.
 - An open Streamlit app loads the new models by itself after a rebuild.
 - A failed run leaves its files in `capstone/staging/` so you can look at them. They are safe to delete.
 

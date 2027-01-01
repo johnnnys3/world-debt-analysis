@@ -198,7 +198,7 @@ def test_a_dropped_connection_is_tried_again(monkeypatch):
     lambda: yearly.get('https://example.org'),
     lambda: update_monthly.fetch('TOTRESV', '2026M01'),
 ], ids=['yearly', 'monthly'])
-def test_downloads_wait_for_the_network_after_the_mac_wakes(monkeypatch, download):
+def test_downloads_wait_for_the_network_after_sleep(monkeypatch, download):
     """On 1 January 2027 the network came back too late, and three runs of the step failed."""
     waited = []
 
