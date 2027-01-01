@@ -103,9 +103,9 @@ The notebooks show the original analysis. Their saved results and texts are from
 
 ![The six steps of the pipeline in Airflow](docs/images/airflow-pipeline-graph.png)
 
-On the 5th of each month at 09:00 UTC, Airflow first downloads the yearly sources and, if they changed, does the [yearly rebuild](#yearly-rebuild). Then it downloads the latest reserves and inflation figures, rescores every country and rebuilds `watchlist_latest.csv` and `powerbi_data.xlsx`. Everything is built in `capstone/staging/` first. If a check fails, the run stops there, that step changes no live files and you get a macOS notification. So a failed yearly check also stops that month's refresh.
+On the 5th of each month at 09:00 UTC, Airflow first downloads the yearly sources and, if they changed, does the [yearly rebuild](#yearly-rebuild). Then it downloads the latest reserves and inflation figures, rescores every country and rebuilds `watchlist_latest.csv` and `powerbi_data.xlsx`. Everything is built in `capstone/staging/` first. If a check fails, the run stops there, that step changes no live files and you get an [alert](#alerts). So a failed yearly check also stops that month's refresh.
 
-A new data year is not published until you approve it. Until then `publish_yearly` shows as skipped, you get a notification every month, and the monthly refresh goes on with the live data.
+A new data year is not published until you approve it. Until then `publish_yearly` shows as skipped, you get an alert every month, and the monthly refresh goes on with the live data.
 
 `update_monthly.py` does the same refresh by hand, but without the checks or staging.
 
@@ -122,6 +122,20 @@ export DEBT_PIPELINE_PYTHON="/path/to/python"
 ```
 
 Then start Airflow and switch on `debt_pipeline` in its web page.
+
+### Alerts
+
+A failed or held run always shows in Airflow, with the reason in the log. On a Mac you also get a pop-up. To get a Slack message on any computer:
+
+1. Open [api.slack.com/apps](https://api.slack.com/apps) and create an app for your workspace.
+2. Under **Incoming Webhooks**, switch them on, choose **Add New Webhook** and pick a channel.
+3. Copy the address and set it before you start Airflow:
+
+```bash
+export DEBT_PIPELINE_SLACK_WEBHOOK="https://hooks.slack.com/services/..."
+```
+
+**Treat this address like a password:** anyone who has it can post in your channel. Never put it in a file that goes to git.
 
 **Good to know**
 
