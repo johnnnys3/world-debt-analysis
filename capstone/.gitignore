@@ -7,5 +7,6 @@ etc/
 pyvenv.cfg
 # Pipeline work folders
 staging/
+.publish.lock
 # Downloads of the yearly sources (kept on this Mac only)
 snapshots/

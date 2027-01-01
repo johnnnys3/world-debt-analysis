@@ -36,16 +36,49 @@ def result(debt, extra):
 
 
 def as_file(table):
-    """The table as it would be saved, to compare byte for byte."""
+    """The table as it would be saved, to compare two trainings on one computer byte for byte."""
     return table.to_csv(index=False).encode()
+
+
+# Scores may differ this much from the published ones, in points out of 100. The same training gives slightly other
+# decimals on another kind of processor: up to 0.6 points between a Mac with an Apple chip and GitHub's computers.
+CLOSE = 1.0
 
 
 # --- requirement 5: the published method ---
 
-@pytest.mark.parametrize('name', ['watchlist_2026.csv', 'model_backtest.csv', 'behind_rates.csv'])
-def test_todays_files_give_the_current_datasets(result, name):
-    """The module must give exactly what the notebook published."""
-    assert as_file(result.datasets[name]) == (DATASETS / name).read_bytes()
+def test_todays_files_give_the_current_watchlist(result):
+    """Everything that is not a score must be exactly what was published."""
+    new, old = result.datasets['watchlist_2026.csv'], pd.read_csv(DATASETS / 'watchlist_2026.csv')
+    scores = [c for c in old if c.startswith(('Risk', 'Reserves risk', 'Payments risk'))]
+    assert len(scores) == 4
+    depends_on_scores = ['Level (by 2027)', 'Past hit rate (%)']
+    exact = old.columns.drop(scores + depends_on_scores)
+    assert list(new.columns) == list(old.columns)
+    pd.testing.assert_frame_equal(new[exact], old[exact], check_dtype=False, rtol=1e-9)
+    pd.testing.assert_frame_equal(new[scores], old[scores], check_exact=False, rtol=0, atol=CLOSE)
+    # The level must fit the new score. That also covers a country right on the line, which may land on the other side.
+    scored = new['Risk by 2027'].notna()
+    fits = pd.cut(new.loc[scored, 'Risk by 2027'], [0, 25, 50, 101], right=False, labels=['Low', 'Medium', 'High (warning)'])
+    assert new.loc[scored, 'Level (by 2027)'].tolist() == fits.tolist()
+    assert set(new.loc[~scored, 'Level (by 2027)']) == {'Already behind (5%+ overdue)'}
+    same = new['Level (by 2027)'] == old['Level (by 2027)']
+    np.testing.assert_allclose(new.loc[same, 'Past hit rate (%)'], old.loc[same, 'Past hit rate (%)'], rtol=0, atol=2)
+
+
+def test_todays_files_give_the_current_backtest(result):
+    new, old = result.datasets['model_backtest.csv'], pd.read_csv(DATASETS / 'model_backtest.csv')
+    exact = ['Predict years', 'Fell behind']
+    assert new[exact].values.tolist() == old[exact].values.tolist()
+    # One country on the line makes a difference: 2010-2012 has 9 false alarms on an Apple chip and 10 on an Intel one.
+    for column, close in {'Caught': 1, 'False alarms': 1, 'Warnings right (%)': 5, 'AUC': 0.011}.items():
+        np.testing.assert_allclose(new[column], old[column], rtol=0, atol=close, err_msg=column)
+
+
+def test_todays_files_give_the_current_behind_rates(result):
+    new, old = result.datasets['behind_rates.csv'], pd.read_csv(DATASETS / 'behind_rates.csv')
+    assert list(new.columns) == list(old.columns)
+    assert new.astype(str).values.tolist() == old.astype(str).values.tolist()   # only counted, so exact everywhere
 
 
 def saved(name):
@@ -60,7 +93,7 @@ def test_retrained_models_score_like_the_saved_ones(result):
     def same_scores(new, old):
         """Model files cannot be compared directly, so compare what they predict for all countries."""
         signs = watch[list(old.feature_names_in_)]
-        np.testing.assert_array_equal(new.predict_proba(signs), old.predict_proba(signs))
+        np.testing.assert_allclose(new.predict_proba(signs), old.predict_proba(signs), rtol=0, atol=CLOSE / 100)
 
     assert set(result.models) == {ONE_YEAR, TWO_YEARS, QUICK, SIDE}
     for name in (ONE_YEAR, TWO_YEARS):
@@ -74,7 +107,10 @@ def test_retrained_models_score_like_the_saved_ones(result):
     assert list(side) == list(old_side)
     for column, old in old_side.items():
         same_scores(side[column]['model'], old['model'])
-        assert {k: v for k, v in side[column].items() if k != 'model'} == {k: v for k, v in old.items() if k != 'model'}
+        assert list(side[column]) == list(old)
+        assert (side[column]['features'], side[column]['name']) == (old['features'], old['name'])
+        assert side[column]['auc'] == pytest.approx(old['auc'], abs=0.01)
+        assert side[column]['auc_new'] == pytest.approx(old['auc_new'], abs=0.01)
 
 
 def test_the_warning_cutoff_travels_with_the_2_year_model(result):

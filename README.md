@@ -71,9 +71,13 @@ python capstone/build_world_debt_report.py capstone/Archive.zip
 Install once, from the project folder:
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+python -m venv .venv
+source .venv/bin/activate          # Mac and Linux
+.venv\Scripts\Activate.ps1         # Windows (PowerShell), instead of the line above
 pip install -r requirements.txt
 ```
+
+It needs Python 3.14 and runs on Windows, Mac and Linux. Only Power BI Desktop needs Windows, and Airflow needs Mac, Linux or [WSL](https://learn.microsoft.com/windows/wsl/install) (Linux inside Windows).
 
 Open the Streamlit app:
 
@@ -111,10 +115,10 @@ A new data year is not published until you approve it. Until then `publish_yearl
 ln -s "$PWD/dags/debt_pipeline.py" ~/airflow/dags/debt_pipeline.py
 ```
 
-The pipeline runs with `capstone/bin/python`. If you made `.venv` as in "Run it", point to that before you start Airflow:
+On Windows, do this inside WSL, and make `.venv` there too. The pipeline uses the `.venv` from "Run it". To use another Python, name it before you start Airflow:
 
 ```bash
-export DEBT_PIPELINE_PYTHON="$PWD/.venv/bin/python"
+export DEBT_PIPELINE_PYTHON="/path/to/python"
 ```
 
 Then start Airflow and switch on `debt_pipeline` in its web page.
@@ -166,7 +170,7 @@ It stops with a message if:
 
 ## Retraining
 
-`pipeline/retraining.py` does the same work as the final part of `Prediction.ipynb`. From the cleaned debt data and `world_bank_extra.csv` in `capstone/datasets/` it gives exactly the current `watchlist_2026.csv`, `model_backtest.csv` and `behind_rates.csv`, and models that score the same as the saved ones. It returns the tables and models and saves nothing; the rebuild below saves them. It takes about half a minute:
+`pipeline/retraining.py` does the same work as the final part of `Prediction.ipynb`. From the cleaned debt data and `world_bank_extra.csv` in `capstone/datasets/` it gives the current `watchlist_2026.csv`, `model_backtest.csv` and `behind_rates.csv`, and models that score the same as the saved ones. On another kind of processor the scores differ a little: under 1 point out of 100 between an Apple chip and an Intel or AMD one. A country right on the line, such as Belize at 50.3, can then get another level, so let one computer do the published runs. It returns the tables and models and saves nothing; the rebuild below saves them. It takes about half a minute:
 
 ```bash
 cd capstone
@@ -226,5 +230,7 @@ python -m pytest -m live
 ```
 
 The Airflow tests are skipped if Airflow is not in `~/airflow/.venv`. Set `AIRFLOW_PYTHON` to point to another install.
+
+GitHub runs all tests except the live ones on Windows, Mac and Linux for every pull request ([`tests.yml`](.github/workflows/tests.yml)).
 
 Trained models are saved in `capstone/models/`.
