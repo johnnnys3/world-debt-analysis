@@ -27,6 +27,8 @@ Six pages: **What happened**, **Who owes what**, **Why countries fall behind**, 
 
 To open it: in Power BI Desktop (Windows), open `capstone/WORLD_DEBT_ANALYSIS_BUILT/WORLD DEBT ANALYSIS.pbip`, then **Home → Refresh**, then **save (Ctrl+S)** so the refreshed data is kept for next time. The data path points to `capstone/datasets/powerbi_data.xlsx`; change it in **Transform data → Data source settings** if your folder is elsewhere. See [`POWERBI.md`](capstone/POWERBI.md).
 
+**Texts to update:** after a refresh, the charts and cards show the January 2027 data, but some written texts in the report still have the old figures (10 warned countries and 44%; now 8 and 45%). [`PROGRESS.md`](PROGRESS.md) lists them all.
+
 ## The prediction model
 
 - **Target:** a country's overdue share of external debt rises by 1 point or more within 2 years.
@@ -37,11 +39,11 @@ To open it: in Power BI Desktop (Windows), open `capstone/WORLD_DEBT_ANALYSIS_BU
 | Result | Score |
 |---|---|
 | Average AUC across 5 test periods (2010–2023) | **0.85** |
-| Past warnings that came true | **44%**, about 5x the average |
+| Past warnings that came true | **45%**, about 5x the average |
 | Low-savings warning (reserves under 3 months of imports), AUC | 0.96 |
-| High-payments warning (debt payments over 20% of exports), AUC | 0.91 |
+| High-payments warning (debt payments over 20% of exports), AUC | 0.90 |
 
-**2026–27 watchlist:** Djibouti, Moldova, Serbia, Sri Lanka, Liberia, Iran, Chad, Belize, Uzbekistan and Burundi. Djibouti and Liberia also have a low-savings warning, and Sri Lanka a high-debt-payments warning.
+**2026–27 watchlist:** Djibouti, Moldova, Serbia, Sri Lanka, Iran, Liberia, Chad and Belize. Djibouti and Liberia also have a low-savings warning, and Sri Lanka a high-debt-payments warning.
 
 ## Data
 

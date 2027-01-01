@@ -149,7 +149,7 @@ def somalia_in_shillings(extra):
     """What the World Bank did on 16 December 2026: 8 years in the wrong currency."""
     broken = extra.copy()
     somalia = (broken.country_code == 'SOM') & broken.year.between(2017, 2024)
-    broken.loc[somalia, BUDGET] *= 26000
+    broken.loc[somalia, BUDGET] = 26000.0   # not a multiple of the live values: those are blank since that revision
     return broken
 
 
