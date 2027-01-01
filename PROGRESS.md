@@ -11,16 +11,16 @@ The first live run finished on 1 January 2027 at 04:12 UTC, with `airflow dags t
 
 The DAG is linked into `~/airflow/dags` and still paused.
 
-Tests: `.venv/bin/python -m pytest -q`, 138 passed (about 5 to 8 minutes, mostly training). The downloads pull request adds 4 more.
+Tests: `.venv/bin/python -m pytest -q`, 138 passed (about 5 to 8 minutes, mostly training). The downloads pull request adds 4 more. GitHub runs them on Windows, Mac and Linux for every pull request.
 
 Unchecked: a run started by the scheduler, a Power BI refresh, and `-m live` since slice 5.
 
 ## Next step
-1. The user merges the pull requests for the report texts (`docs/report-texts`) and the downloads (`fix/downloads-after-sleep`).
+1. The user merges the open pull requests in this order: 16 (downloads), 17 (report texts), 18 (Windows, Mac and Linux), 19 (Slack alerts).
 2. The user refreshes the report in Power BI Desktop and saves it. The report still has uncommitted changes of the user; the new texts are in those files too.
 3. With the user's yes, switch on the DAG. The next scheduled run is 5 January 2027, 09:00 UTC.
 
-After each rebuild that changes the warnings, update the numbers in the written texts. They are in three places: the report, `capstone/build_world_debt_report.py` and `capstone/POWERBI.md`.
+After each rebuild that changes the warnings or the past hit rates, update the numbers in the written texts. They are in three places: the report, `capstone/build_world_debt_report.py` and `capstone/POWERBI.md`.
 
 Before a new data year is approved: `export_powerbi.py` and the report have 2025, 2026 and 2027 written in. They must be updated first.
 
@@ -44,6 +44,8 @@ Before a new data year is approved: `export_powerbi.py` and the report have 2025
 - Retraining keeps the published model and settings, and chooses only the cut-offs again. The 2-year cut-off is stored on the model as `warning_cutoff`; the refresh and the app read it there, and use 0.5 for models saved by the notebook.
 - Retraining stops when a country has no overdue share in the data year, or a test period has no AUC. Blank indicators are allowed: budget balance is blank for every country in 2025.
 - Work in the project folder, not in a separate worktree (the user's request).
+- The project is open, so it must run on Windows, Mac and Linux (the user's request). Alerts go to Slack, if an address is set.
+- Retrained scores differ by less than 1 point between an Apple chip and an Intel or AMD one, so one computer should do the published runs.
 - After every push, wait for the CodeRabbit review and fix its valid points. Only then tell the user that the pull request is ready (the user's request).
 
 ## Useful facts
