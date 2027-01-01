@@ -46,6 +46,7 @@ Before a new data year is approved: `export_powerbi.py` and the report have 2025
 - Retraining keeps the published model and settings, and chooses only the cut-offs again. The 2-year cut-off is stored on the model as `warning_cutoff`; the refresh and the app read it there, and use 0.5 for models saved by the notebook.
 - Retraining stops when a country has no overdue share in the data year, or a test period has no AUC. Blank indicators are allowed: budget balance is blank for every country in 2025.
 - Work in the project folder, not in a separate worktree (the user's request).
+- After every push, wait for the CodeRabbit review and fix its valid points. Only then tell the user that the pull request is ready (the user's request).
 
 ## Useful facts
 - IDS codes and API address: `docs/ids-columns.md`. Pulling all 40 series took 22 seconds on 31 December, and over 4 minutes earlier that day.

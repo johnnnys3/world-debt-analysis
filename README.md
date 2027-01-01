@@ -27,6 +27,8 @@ Six pages: **What happened**, **Who owes what**, **Why countries fall behind**, 
 
 To open it: in Power BI Desktop (Windows), open `capstone/WORLD_DEBT_ANALYSIS_BUILT/WORLD DEBT ANALYSIS.pbip`, then **Home → Refresh**, then **save (Ctrl+S)** so the refreshed data is kept for next time. The data path points to `capstone/datasets/powerbi_data.xlsx`; change it in **Transform data → Data source settings** if your folder is elsewhere. See [`POWERBI.md`](capstone/POWERBI.md).
 
+**Texts to update:** after a refresh, the charts and cards show the January 2027 data, but some written texts in the report still have the old figures (10 warned countries and 44%; now 8 and 45%). [`PROGRESS.md`](PROGRESS.md) lists them all.
+
 ## The prediction model
 
 - **Target:** a country's overdue share of external debt rises by 1 point or more within 2 years.
