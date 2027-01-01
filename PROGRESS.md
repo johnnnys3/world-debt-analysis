@@ -1,24 +1,26 @@
 # Progress
-Updated: 2027-01-01 10:30
+Updated: 2027-01-01 12:00
 
 ## Goal
 An Airflow pipeline that keeps the debt dashboards current: a monthly refresh, plus a rebuild and retrain when the World Bank changes the yearly data. Requirements: `SPEC.md`. Terms: `CONTEXT.md`.
 
 ## State
-All five slices of the pipeline are merged, and so are the publish lock (pull request 13) and the December data (pull request 14).
+All five slices of the pipeline are merged, and so are all pull requests up to 19. The last four were the downloads (16), the report texts (17), Windows, Mac and Linux (18) and the Slack alerts (19). Their branches are deleted.
 
 The first live run finished on 1 January 2027 at 04:12 UTC, with `airflow dags test`. All six steps passed on the fourth download try; the first three failed because the Mac could not reach the network. It published the World Bank's December revision. High warnings went from 10 to 8: Burundi and Uzbekistan became Medium, and Kenya went from Medium to Low. The data year is still 2025.
 
-The DAG is linked into `~/airflow/dags` and still paused.
+The DAG is linked into `~/airflow/dags` and was switched on on 1 January 2027. No run started at that moment. The first scheduled run is 5 January 2027, 09:00 UTC.
 
-Tests: `.venv/bin/python -m pytest -q`, 138 passed (about 5 to 8 minutes, mostly training). The downloads pull request adds 4 more. GitHub runs them on Windows, Mac and Linux for every pull request.
+The Airflow that was running on 1 January started on 31 December without `DEBT_PIPELINE_SLACK_WEBHOOK`, so it cannot post to Slack until it is restarted with the address set.
+
+Tests: `.venv/bin/python -m pytest -q`, 145 passed (about 5 to 8 minutes, mostly training). GitHub runs them on Windows, Mac and Linux for every pull request.
 
 Unchecked: a run started by the scheduler, a Power BI refresh, and `-m live` since slice 5.
 
 ## Next step
-1. The user merges the open pull requests in this order: 16 (downloads), 17 (report texts), 18 (Windows, Mac and Linux), 19 (Slack alerts).
-2. The user refreshes the report in Power BI Desktop and saves it. The report still has uncommitted changes of the user; the new texts are in those files too.
-3. With the user's yes, switch on the DAG. The next scheduled run is 5 January 2027, 09:00 UTC.
+1. The user restarts Airflow in a terminal where `DEBT_PIPELINE_SLACK_WEBHOOK` is set (see Alerts in the README).
+2. The user saves and commits the Power BI changes. On 1 January they were still uncommitted in the project folder.
+3. On 5 January the Mac is awake, online and running Airflow at 09:00 UTC. Then check the first scheduled run: all six steps, the published files and the written texts. If a new data year is held, do not approve it.
 
 After every published run, monthly or yearly, check the written texts: every number (warnings, past hit rates, behind rates, and debt figures such as the 49 countries above 15% of exports) and every country that is named. Update what changed. They are in three places: the report, `capstone/build_world_debt_report.py` and `capstone/POWERBI.md`.
 
