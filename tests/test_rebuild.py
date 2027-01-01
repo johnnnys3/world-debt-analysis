@@ -400,19 +400,26 @@ def both_ready(home, tmp_path, ids, no_training):
 
 def overlap(home, monkeypatch, staged, first, second):
     """Stop `first` just before its swap, start `second` and check that it waits. Returns the result of `second`."""
-    swapping, go_on = threading.Event(), threading.Event()
+    swapping, entering, go_on = threading.Event(), threading.Event(), threading.Event()
+    real_lock = second.publish_lock
 
     def slow_swap(*args):
         swapping.set()
         assert go_on.wait(30)
         publish.publish_files(*args)
 
+    def announced_lock(home):
+        entering.set()
+        return real_lock(home)
+
     monkeypatch.setattr(first, 'publish_files', slow_swap)
+    monkeypatch.setattr(second, 'publish_lock', announced_lock)
     with ThreadPoolExecutor() as pool:
         one = pool.submit(first.publish, home, staged[first])
         try:
             assert swapping.wait(30)
             two = pool.submit(second.publish, home, staged[second])
+            assert entering.wait(30)   # it has reached the lock, so a slow start cannot look like waiting
             with pytest.raises(TimeoutError):   # still waiting for the first one
                 two.result(timeout=1)
         finally:
