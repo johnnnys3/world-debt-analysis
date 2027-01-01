@@ -12,27 +12,31 @@ import streamlit as st
 from export_powerbi import FEATURES, SIDE_CUTOFF, add_lookups
 
 HERE = Path(__file__).parent
-BASE_RATE = 8.5   # % of all country-years that fell behind within 2 years (test years 2016–2023)
 
 
-@st.cache_resource
-def load_models():
+def model_version():
+    """Changes when a rebuild publishes new files, so that an open app loads models and data of the same rebuild."""
+    return tuple(p.stat().st_mtime_ns for p in [*sorted((HERE / 'models').glob('*.joblib')), HERE / 'datasets/watchlist_2026.csv'])
+
+
+@st.cache_resource(max_entries=1)
+def load_models(version):
     return (joblib.load(HERE / 'models/missed_payments_1_year.joblib'),
             joblib.load(HERE / 'models/missed_payments_2_years.joblib'))
 
 
-@st.cache_resource
-def load_quick():
+@st.cache_resource(max_entries=1)
+def load_quick(version):
     return joblib.load(HERE / 'models/missed_payments_quick.joblib')   # {'model', 'features', 'cutoff'}
 
 
-@st.cache_resource
-def load_side():
+@st.cache_resource(max_entries=1)
+def load_side(version):
     return joblib.load(HERE / 'models/side_warnings.joblib')   # {column: {'model', 'features', 'name', 'auc', 'auc_new'}}
 
 
 @st.cache_data(ttl=3600)   # picks up a new monthly refresh within the hour
-def load_data():
+def load_data(version):
     latest = HERE / 'datasets/watchlist_latest.csv'   # written by update_monthly.py
     watch = pd.read_csv(latest if latest.exists() else HERE / 'datasets/watchlist_2026.csv').set_index('country')
     return watch, pd.read_csv(HERE / 'datasets/model_backtest.csv')
@@ -66,13 +70,16 @@ def start_value(value, fallback, top):
 
 
 st.set_page_config(page_title='Debt Default Early Warning', page_icon='📉', layout='wide')
-model_1y, model_2y = load_models()
+version = model_version()
+model_1y, model_2y = load_models(version)
 # 2-year warning cut-off. Models saved by Prediction.ipynb do not carry it; it chose 0.5 (Step 8).
 CUTOFF = getattr(model_2y, 'warning_cutoff', 0.5)
-side = load_side()
-watch, backtest = load_data()
+# % of all country-years that fell behind within 2 years, in the test years (8.5 for the notebook's models)
+BASE_RATE = getattr(model_2y, 'base_rate', 8.5)
+side = load_side(version)
+watch, backtest = load_data(version)
 watch = add_lookups(watch)   # shared with Power BI export: side-score blanks + already-behind rates
-hit_rate = watch.groupby('Level (by 2027)')['Past hit rate (%)'].first()
+hit_rate = getattr(model_2y, 'past_hit_rates', watch.groupby('Level (by 2027)')['Past hit rate (%)'].first())
 
 st.title('Debt Default Early Warning')
 
@@ -185,7 +192,7 @@ with tab_country:
 
 # ---------- Tab 3: quick check from 6 numbers ----------
 with tab_quick:
-    quick = load_quick()
+    quick = load_quick(version)
     typical = watch[quick['features']].median()
     q1, q2 = st.columns(2)
     overdue_now = q1.number_input('Debt overdue now (%)', 0.0, 100.0, 0.0, 0.1)

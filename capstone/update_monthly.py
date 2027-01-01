@@ -104,7 +104,9 @@ def main(home=HERE, new=None):
     latest.loc[scored, 'Risk by 2027'] = model_2y.predict_proba(latest.loc[scored, features])[:, 1] * 100
     latest.loc[scored, 'Level (by 2027)'] = (latest.loc[scored, 'Risk by 2027'] / 100).map(
         lambda v: 'High (warning)' if v >= cutoff else 'Medium' if v >= cutoff / 2 else 'Low')
-    latest['Past hit rate (%)'] = latest['Level (by 2027)'].map(watch.groupby('Level (by 2027)')['Past hit rate (%)'].first())
+    # The yearly watchlist only has rates for the levels it uses, and a country can move to another level.
+    in_use = watch.groupby('Level (by 2027)')['Past hit rate (%)'].first().to_dict()
+    latest['Past hit rate (%)'] = latest['Level (by 2027)'].map(getattr(model_2y, 'past_hit_rates', in_use))
     for column, side in joblib.load(home / 'models/side_warnings.joblib').items():   # reserves / debt-payment warnings, all countries
         latest[column] = side['model'].predict_proba(latest[side['features']])[:, 1] * 100
 

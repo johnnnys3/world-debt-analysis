@@ -1,5 +1,5 @@
 # Progress
-Updated: 2026-12-31 21:33
+Updated: 2026-12-31 22:45
 
 ## Goal
 An Airflow pipeline that keeps the debt dashboards current: a monthly refresh, plus a rebuild and retrain when the World Bank changes the yearly data. Requirements: `SPEC.md`. Terms: `CONTEXT.md`.
@@ -9,23 +9,24 @@ An Airflow pipeline that keeps the debt dashboards current: a monthly refresh, p
 | Slice | Status |
 |---|---|
 | 1. Monthly refresh in Airflow | Merged (pull requests 1 and 2). Linked into `~/airflow/dags`, loads without errors, paused |
-| 2. Yearly downloads, snapshots, change detection (requirements 1-4) | Merged (pull request 3). Run by hand; not in the DAG until slice 5 |
+| 2. Yearly downloads, snapshots, change detection (requirements 1-4) | Merged (pull request 3). In the DAG since slice 5 |
 | 3. Cleaning module (`pipeline/cleaning.py`) | Merged (pull request 4). Gives the current `debt_cleaned.csv` byte for byte |
-| 4. Retraining module (`pipeline/retraining.py`) | Built on `feat/retraining-module`, pull request waiting for the user. Gives the current three datasets byte for byte, and models with the same scores |
-| 5. Full flow: publish revisions, hold a new data year (needs 1, 2, 4) | Next, after 4 is merged |
+| 4. Retraining module (`pipeline/retraining.py`) | Merged (pull request 5). Gives the current three datasets byte for byte, and models with the same scores |
+| 5a. Rebuild, checks, hold (`pipeline/rebuild.py`) | Built on `feat/yearly-rebuild`, pull request 6 waiting for the user |
+| 5b. Rebuild in the DAG, app loads new models | Built on `feat/rebuild-in-airflow`, on top of pull request 6. Waiting for the user |
 
-Tests: `.venv/bin/python -m pytest -q`, 84 passed (about 3 minutes, mostly training). `-m live` checks the real World Bank: 3 passed on 31 December 2026.
+Tests: `.venv/bin/python -m pytest -q`, 125 passed (about 5 minutes, mostly training). `-m live` last passed before slice 5.
 
-Unchecked: a Power BI refresh, and a full scheduler run since the review fixes (the three steps were re-run outside Airflow).
+Proven in Airflow 3.4.1 with `airflow dags test`, on a temporary copy of the project: a real rebuild and refresh, a second run without changes, a simulated 2026 that is held, and its publication after approval.
+
+Unchecked: a run on the live files, a run started by the scheduler since slice 5, and a Power BI refresh.
 
 ## Next step
-Slice 5, the full flow, on a new branch from `main` after slice 4 is merged. First agree the range check with the user (see Somalia below). Write the failing tests first and show them. Done when requirements 6-10 and 12 in `SPEC.md` pass, and one full run succeeds in Airflow.
+1. The user merges pull request 6, then the one on top of it.
+2. With the user's yes, run the DAG once on the live files. It publishes the World Bank's December revision. On the copy, High warnings went from 10 to 8: Burundi and Uzbekistan became Medium, and Kenya went from Medium to Low.
+3. Then update the watchlist named in `README.md`, check the texts in the Power BI report, and commit the new files in `datasets/` and `models/`.
 
-Left for slice 5 by the review of slice 4:
-- Run `check_watchlist` on the yearly watchlist too. Retraining stops only on countries that the debt data still has in earlier years.
-- Publish the datasets and models together. The app keeps loaded models until it is restarted, but re-reads the watchlist every hour, so after a rebuild it can mix a new watchlist with the old cut-off.
-- The monthly refresh takes hit rates from the levels in the yearly watchlist. If no country is High there, a country that becomes High later has a blank hit rate, and the app shows "nan%".
-- `BASE_RATE = 8.5` in `app.py` does not follow a retrain.
+Before a new data year is approved: `export_powerbi.py` and the report have 2025, 2026 and 2027 written in. They must be updated first.
 
 ## Decisions
 - Python modules in `capstone/pipeline`, with a thin DAG. Tasks use the project's Python, because Airflow's is a different version.
@@ -37,9 +38,13 @@ Left for slice 5 by the review of slice 4:
 - Monthly data may be up to 8 months old for the typical country (it was 5 in December 2026).
 - A rebuild is due when the newest snapshot differs from the last *rebuilt* one, so a failed rebuild is tried again.
 - Any changed value counts as a change. The extra indicators keep only our 120 countries.
-- Slice 5 adds the yearly download to the DAG, and the checks on lost and moved values. Compare those with the last rebuilt snapshot, so a rejected download never becomes the baseline.
+- New downloads are compared with the live files, so a rejected download never becomes the baseline.
+- Impossible values of the extra indicators are made blank and listed; more than 10 stop the run (the user's choice). Limits are in `settings.py`.
+- A rebuild publishes the three raw files too, under their old names: `export_powerbi.py` reads one, and the tests rebuild today's files from them.
+- A held year is built and checked again every run. `approve YEAR` only lets the next run publish it.
+- A failed yearly check also stops that month's refresh, as in `SPEC.md`.
 - Cleaning stops when more than 4 of our countries lack an income label in one year (the user chose the strict limit; 4 is the most since 2000). It also stops when the debt data has a year that the income sheet lacks.
-- Cleaning returns the table and saves nothing. Slice 5 decides where it goes.
+- Cleaning returns the table and saves nothing. `rebuild.py` decides where it goes.
 - Retraining keeps the published model and settings, and chooses only the cut-offs again. The 2-year cut-off is stored on the model as `warning_cutoff`; the refresh and the app read it there, and use 0.5 for models saved by the notebook.
 - Retraining stops when a country has no overdue share in the data year, or a test period has no AUC. Blank indicators are allowed: budget balance is blank for every country in 2025.
 - Work in the project folder, not in a separate worktree (the user's request).
@@ -50,7 +55,7 @@ Left for slice 5 by the review of slice 4:
 - The five extra indicators: codes and download code are in `Prediction.ipynb`, second code cell.
 - Running `Cleaning.ipynb` then `Prediction.ipynb` on copies reproduced the four datasets exactly, so slices 3 and 4 can be tested against the current files.
 - The World Bank revised the extra indicators on 16 December 2026, after `world_bank_extra.csv` was downloaded (10 December): about 900 values for our countries changed. The first rebuild will therefore change the scores. Test slices 3 and 4 on the files in `datasets/`, not on the snapshots.
-- That revision broke Somalia's budget balance for 2017-2024 (2023: 15.7 became 413,116% of GDP). The planned checks would miss it, because too few values moved. Before slice 5 publishes a rebuild, agree a range check with the user.
+- That revision broke Somalia's budget balance for 2017-2024 (2023: 15.7 became 413,116% of GDP). The range check now blanks those 8 values.
 
 ## Did not work
 - `DT.AMT.DLXF.CD` and `DT.DIS.DLXF.CD` look right for repayments and disbursements, but they leave out IMF loans and do not match the file.
