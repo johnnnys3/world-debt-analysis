@@ -170,7 +170,7 @@ It stops with a message if:
 
 ## Retraining
 
-`pipeline/retraining.py` does the same work as the final part of `Prediction.ipynb`. From the cleaned debt data and `world_bank_extra.csv` in `capstone/datasets/` it gives exactly the current `watchlist_2026.csv`, `model_backtest.csv` and `behind_rates.csv`, and models that score the same as the saved ones. It returns the tables and models and saves nothing; the rebuild below saves them. It takes about half a minute:
+`pipeline/retraining.py` does the same work as the final part of `Prediction.ipynb`. From the cleaned debt data and `world_bank_extra.csv` in `capstone/datasets/` it gives the current `watchlist_2026.csv`, `model_backtest.csv` and `behind_rates.csv`, and models that score the same as the saved ones. On another kind of processor the scores differ a little: under 1 point out of 100 between an Apple chip and an Intel or AMD one. A country right on the line, such as Belize at 50.3, can then get another level, so let one computer do the published runs. It returns the tables and models and saves nothing; the rebuild below saves them. It takes about half a minute:
 
 ```bash
 cd capstone

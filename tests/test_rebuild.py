@@ -84,7 +84,7 @@ def no_training(monkeypatch):
 
 def files(home):
     """The contents of every live file, to prove what changed. macOS adds .DS_Store by itself, so leave it out."""
-    return {str(p.relative_to(home)): p.read_bytes()
+    return {p.relative_to(home).as_posix(): p.read_bytes()
             for folder in ('datasets', 'models') for p in (home / folder).iterdir() if p.name != '.DS_Store'}
 
 
