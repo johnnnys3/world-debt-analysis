@@ -42,7 +42,7 @@ To build the pages again from `Archive.zip`:
 python capstone/build_world_debt_report.py capstone/Archive.zip
 ```
 
-**This deletes `WORLD_DEBT_ANALYSIS_BUILT` and writes it again, so any change you made in Power BI Desktop is lost.** Commit your changes first, or write to another folder with `--output`.
+**This deletes the output folder (`WORLD_DEBT_ANALYSIS_BUILT`) and writes it again, so any change you made in Power BI Desktop is lost.** It also replaces the `.zip` with the same name next to it. Commit your changes first, or use `--output` with the name of a folder that does not exist yet: an existing one is deleted too, with everything in it.
 
 **Texts to update:** after a refresh, the charts and cards show the January 2027 data, but some written texts in the report still have the old figures (10 warned countries and 44%; now 8 and 45%). [`PROGRESS.md`](PROGRESS.md) lists them all.
 
