@@ -238,7 +238,7 @@ def charts_table(debt):
     add('Top 10: who borrowed', split['public_pct'], part='Government (public)')
     add('Top 10: who borrowed', split['private_pct'], part='Companies (private)')
     top_owed = decade[decade['country'].isin(top10.index)].groupby('country')[list(LENDERS) + ['public_debt_usd']].sum()
-    # Each lender's share of government debt, so the bars of one country add up to 100%.
+    # Each lender's share of government debt. 'Other' is what is left, and never below zero.
     mix = top_owed[list(LENDERS)].div(top_owed['public_debt_usd'], axis=0) * 100
     mix['Other'] = (100 - mix.sum(axis=1)).clip(lower=0)
     for col in mix.columns:
@@ -273,7 +273,8 @@ def charts_table(debt):
     add('Top 10 missing payments: overdue 2025', top_missing)
 
     # Step 4, one bar per country: savings the year before it started missing payments (first time, 2016-2024)
-    # The rows are sorted by year, so first() gives each country's earliest case. It skips blanks, per column.
+    # The rows are sorted by year, so first() starts from each country's earliest case. It takes the first value that
+    # is not blank in each column, so if that case has no savings figure, a later case supplies it.
     saved = debt.groupby('country')['reserves_pct_of_debt'].shift(1)
     first = debt[debt['started_missing'] & debt['year'].between(2016, 2024)].assign(saved=saved).groupby('country').first()
     first = first.dropna(subset=['saved'])
@@ -335,7 +336,7 @@ def charts_table(debt):
 
 
 def countries_table(debt, home=HERE):
-    """One row per country: the newest watchlist, warning flags, and averages over 2016–2025."""
+    """One row per country: the newest watchlist, warning flags, and averages from 2016 on."""
     latest = home / 'datasets/watchlist_latest.csv'   # written by update_monthly.py
     watch = add_lookups(pd.read_csv(latest if latest.exists() else home / 'datasets/watchlist_2026.csv'), home)
     watch['Missed-payment warning'] = (watch['Level (by 2027)'] == 'High (warning)').astype(int)

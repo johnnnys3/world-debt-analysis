@@ -209,7 +209,7 @@ with tab_country:
 # ---------- Tab 3: quick check from 6 numbers ----------
 with tab_quick:
     quick = load_quick(version)
-    # The middle country, used as the starting value of three of the inputs.
+    # The median of each sign by itself (not one real country), as the starting value of three of the inputs.
     typical = watch[quick['features']].median()
     q1, q2 = st.columns(2)
     overdue_now = q1.number_input('Debt overdue now (%)', 0.0, 100.0, 0.0, 0.1)
@@ -236,7 +236,8 @@ with tab_quick:
 
 # ---------- Tab 4: model quality ----------
 with tab_model:
-    # AUC: 1 is always right and 0.5 is a coin toss, so the bars start at 0.5.
+    # AUC: how well the model ranks countries. 1 puts every country that fell behind above every one that did not,
+    # and 0.5 is a coin toss, so the bars start there.
     st.metric('Average AUC', f"{backtest['AUC'].mean():.2f}")
     st.dataframe(backtest.set_index('Predict years'), column_config={
         'AUC': st.column_config.ProgressColumn('AUC', min_value=0.5, max_value=1, format='%.2f')})

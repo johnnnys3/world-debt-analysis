@@ -56,7 +56,11 @@ def names(snapshots):
 
 
 def build(home, staging):
-    """Clean, check and retrain in staging. Does nothing when no snapshot changed since the last rebuild."""
+    """Clean, check and retrain in staging.
+
+    When no snapshot changed since the last rebuild, it only writes that down in rebuild.json. publish() needs the
+    record to tell "nothing to do" from a build that did not finish.
+    """
     home, staging = Path(home), Path(staging)
     record = staging / 'rebuild.json'   # written last: publish() refuses to run without it
     record.unlink(missing_ok=True)
