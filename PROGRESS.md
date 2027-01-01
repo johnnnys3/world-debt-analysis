@@ -1,28 +1,26 @@
 # Progress
-Updated: 2027-01-01 04:30
+Updated: 2027-01-01 09:30
 
 ## Goal
 An Airflow pipeline that keeps the debt dashboards current: a monthly refresh, plus a rebuild and retrain when the World Bank changes the yearly data. Requirements: `SPEC.md`. Terms: `CONTEXT.md`.
 
 ## State
-All five slices of the pipeline are merged (pull requests 1-8). Pull request 9 was meant to add a lock, so the two publish steps cannot overlap, but it was merged without that commit. The lock has a new pull request from the same branch, `fix/publish-lock`.
+All five slices of the pipeline are merged, and so are the publish lock (pull request 13) and the December data (pull request 14).
 
 The first live run finished on 1 January 2027 at 04:12 UTC, with `airflow dags test`. All six steps passed on the fourth download try; the first three failed because the Mac could not reach the network. It published the World Bank's December revision. High warnings went from 10 to 8: Burundi and Uzbekistan became Medium, and Kenya went from Medium to Low. The data year is still 2025.
 
 The DAG is linked into `~/airflow/dags` and still paused.
 
-Tests: `.venv/bin/python -m pytest -q`, 136 passed (about 5 to 8 minutes, mostly training). The lock adds 2 more.
+Tests: `.venv/bin/python -m pytest -q`, 138 passed (about 5 to 8 minutes, mostly training). The downloads pull request adds 4 more.
 
 Unchecked: a run started by the scheduler, a Power BI refresh, and `-m live` since slice 5.
 
 ## Next step
-1. The user merges the pull requests with the new data (`data/first-live-run`) and the lock (`fix/publish-lock`).
-2. Update the texts that still have the old numbers, together in the Power BI report, `capstone/build_world_debt_report.py` and `capstone/POWERBI.md`. Wait until the user has committed their own Power BI changes:
-   - 10 warned countries is now 8, and 44% of warnings came true is now 45%
-   - 24 countries flagged to go over 20% of exports is now 26, with an AUC of 0.90 instead of 0.91
-   - Fiji now has two warnings, next to Djibouti, Liberia and Sri Lanka
-3. Decide how the monthly run copes with a sleeping Mac: the download retries can all be used up while the lid is closed.
-4. With the user's yes, switch on the DAG. The next scheduled run is 5 January 2027, 09:00 UTC.
+1. The user merges the pull requests for the report texts (`docs/report-texts`) and the downloads (`fix/downloads-after-sleep`).
+2. The user refreshes the report in Power BI Desktop and saves it. The report still has uncommitted changes of the user; the new texts are in those files too.
+3. With the user's yes, switch on the DAG. The next scheduled run is 5 January 2027, 09:00 UTC.
+
+After each rebuild that changes the warnings, update the numbers in the written texts. They are in three places: the report, `capstone/build_world_debt_report.py` and `capstone/POWERBI.md`.
 
 Before a new data year is approved: `export_powerbi.py` and the report have 2025, 2026 and 2027 written in. They must be updated first.
 

@@ -249,9 +249,9 @@ Add **Slicers**: `Countries[Region]` and `Countries[Level (by 2027)]`.
 
 | # | Visual | Fields | Filters / notes |
 |---|---|---|---|
-| 1 | **Cards** | `Missed-payment warnings` (10), `Warnings that came true (%)` (44), `Times more likely than average` (≈5), `Reserves warnings` (14), `Payments warnings` (24), `Already behind` (23) | |
+| 1 | **Cards** | `Missed-payment warnings` (8), `Warnings that came true (%)` (45), `Times more likely than average` (≈5), `Reserves warnings` (14), `Payments warnings` (26), `Already behind` (23) | |
 | 2 | **Clustered bar chart**: "Highest risk of falling behind by 2027" | Y `Countries[Country]`, X `Countries[Risk by 2027]` | Filter `Country` → Top N 15 by `Risk by 2027`. Analytics → **Constant line** at 50, label "warning" |
-| 3 | **Table**: "More than one warning" | `Country`, `Risk by 2027`, `Reserves risk 2026`, `Payments risk 2026`, `Warnings (of 3)` | Visual filter `Warnings (of 3)` ≥ 2 → Djibouti, Liberia, Sri Lanka |
+| 3 | **Table**: "More than one warning" | `Country`, `Risk by 2027`, `Reserves risk 2026`, `Payments risk 2026`, `Warnings (of 3)` | Visual filter `Warnings (of 3)` ≥ 2 → Djibouti, Fiji, Liberia, Sri Lanka |
 | 4 | **Table** ×2: "Reserves running low in 2026" / "Debt payments over 20% of exports in 2026" | `Country` + `Reserves risk 2026` (first) or `Payments risk 2026` (second) | Visual filter `Reserves warning` = 1 (first) / `Payments warning` = 1 (second) |
 | 5 | **Table**: "Already behind (5%+ overdue): what happened to similar countries before" | `Country`, `Overdue now (%)`, `Situation`, `Still behind by 2027 (%)`, `Gets worse by 2027 (%)`, `Past cases` | Visual filter `Overdue now (%)` ≥ 5 |
 | 6 | **Filled map**: "Risk by 2027" | Location `Countries[Country]`, Color saturation `Risk by 2027` | See *If the map won't show* below |
@@ -261,9 +261,9 @@ Add **Slicers**: `Countries[Region]` and `Countries[Level (by 2027)]`.
 Optional **conditional formatting**: in a table, open the field's dropdown in the Columns well → **Conditional formatting → Background color** (for example red when `Risk by 2027` ≥ 50).
 
 **Takeaway:**
-> 10 countries get a warning for 2026–27, led by Djibouti, Moldova and Serbia. In past tests, 44% of warned countries really fell behind, about 5× the average. Djibouti and Liberia also have a low-savings warning, and Sri Lanka a high-debt-payments warning. The 23 countries already behind aren't scored: past countries in the same situation mostly stayed behind.
+> 8 countries get a warning for 2026–27, led by Djibouti, Moldova and Serbia. In past tests, 45% of warned countries really fell behind, about 5× the average. Djibouti and Liberia also have a low-savings warning, and Sri Lanka a high-debt-payments warning. The 23 countries already behind aren't scored: past countries in the same situation mostly stayed behind.
 
-*The model scores vary by period (AUC 0.76–0.89, 26–56% of warnings came true) but don't get worse over time.*
+*The model scores vary by period (AUC 0.76–0.89, 22–50% of warnings came true) but don't get worse over time.*
 
 ### If the map won't show
 1. **File → Options and settings → Options → Global → Security** → tick **Use Map and Filled Map visuals** → OK, then restart Power BI Desktop.
@@ -279,9 +279,9 @@ Each recommendation sits next to the visual that supports it. Copy a visual from
 | # | Recommendation | Evidence (number) | Put next to it |
 |---|---|---|---|
 | 1 | **Keep a cash buffer: at least 3 months of imports, and don't let reserves drain.** | Before falling behind, cash covered 14% of debt vs 36% for countries paying normally. The reserves warning is the most accurate of the three (AUC 0.96). 14 countries are flagged for 2026. | Cards from page 2 #2 + reserves table page 3 #4 |
-| 2 | **Watch debt payments against export earnings; treat 15–20% as the danger zone.** | 49 countries were above 15% in 2025, double the 24 of 2010. 24 countries are flagged to go over 20% next year (AUC 0.91). | Line chart page 1a #7 |
+| 2 | **Watch debt payments against export earnings; treat 15–20% as the danger zone.** | 49 countries were above 15% in 2025, double the 24 of 2010. 26 countries are flagged to go over 20% next year (AUC 0.90). | Line chart page 1a #7 |
 | 3 | **Prefer cheaper development-lender debt over bonds.** | Countries with more bond debt pay more interest on new loans (trend in scatter page 2 #5), and higher interest means more of exports goes on debt (page 2 #6). Bonds grew from 24% to 41% of government debt. | Scatter page 2 #5 + 100% column page 1b #5 |
-| 4 | **Act early on watchlist countries, starting with those with 2+ warnings.** | Warned countries fell behind 44% of the time vs 8.5% on average (≈5×). Djibouti, Liberia and Sri Lanka carry two warnings. Zambia started falling behind 3 years before its official default. | Table page 3 #3 |
+| 4 | **Act early on watchlist countries, starting with those with 2+ warnings.** | Warned countries fell behind 45% of the time vs 8.5% on average (≈5×). Djibouti, Liberia, Sri Lanka and Fiji carry two warnings. Zambia started falling behind 3 years before its official default. | Table page 3 #3 |
 | 5 | **Once behind, settle with lenders quickly.** | About 9 in 10 countries with 10%+ overdue were still behind 2 years later. If overdue debt rose last year, it got worse again 53–68% of the time. | `Behind rates` table as a **Table** visual |
 | 6 | **Build buffers in good years, because shocks hit fast.** | Every shock (2009, 2015, 2020) pushed typical debt up as economies shrank. COVID raised it from 44% to 53% of GNI in one year. | Column chart page 2 #3 |
 
