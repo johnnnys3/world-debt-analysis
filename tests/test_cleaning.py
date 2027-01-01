@@ -44,10 +44,12 @@ def clean(tmp_path):
 
 
 def row_of(sheet, code):
+    """The sheet row of a country."""
     return sheet.index[sheet[0] == code][0]
 
 
 def column_of(sheet, year):
+    """The sheet column of a calendar year."""
     return sheet.columns[sheet.loc[YEAR_ROW] == year][0]
 
 
@@ -78,6 +80,7 @@ def with_a_new_data_year(ids):
 
 def test_a_new_data_year_is_kept_and_scheduled_years_are_not(clean, ids, sheet):
     """The notebook has 2025 written in. The module must read the data year from the file."""
+    # Give the income sheet a 2026 column too: a copy of 2025 with the year in its header changed.
     sheet[len(sheet.columns)] = sheet[column_of(sheet, 2025)].replace({2025: 2026})
     cleaned = clean(ids=with_a_new_data_year(ids), sheet=sheet)
     assert cleaned.year.max() == 2026
@@ -119,6 +122,7 @@ def test_a_bad_debt_file_stops_the_run(clean, ids, fault, message):
 # Gaps are filled with the nearest label, so without these checks a broken sheet gives wrong labels, not an error.
 
 def no_countries(sheet):
+    """Only the header rows are left."""
     return sheet.iloc[:FIRST_COUNTRY_ROW]
 
 
@@ -131,6 +135,7 @@ def country_twice(sheet):
 
 
 def country_never_labelled(sheet):
+    """'..' is how the sheet writes 'no label'."""
     sheet.loc[row_of(sheet, 'GHA'), 2:] = '..'
     return sheet
 
@@ -150,6 +155,7 @@ def unknown_label(sheet):
 
 
 def header_moved(sheet):
+    """An extra row on top, so nothing is in the row where the code looks for it."""
     return pd.concat([sheet.iloc[:1], sheet])
 
 

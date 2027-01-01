@@ -44,6 +44,8 @@ class FakeWorldBank:
         self.oghist_is_html = False
 
     def value(self, series, country, year):
+        """A number that is always the same for the same series, country and year, and differs between series.
+        So a test can tell when a column was filled from the wrong series."""
         if series == self.empty_series or (year > self.data_year and series not in SCHEDULED):
             return None
         return self.revised.get((series, country, year), zlib.crc32(f'{series}{country}'.encode()) % 1000 + year / 10000)
@@ -62,6 +64,7 @@ class FakeWorldBank:
              'incomeLevel': {'value': 'Low income'}, 'lendingType': {'value': 'IDA'}} for c in self.countries]]).encode()
 
     def ids(self, series, page):
+        """One page of the debt database. The years run past the ones we keep, as in the real reply."""
         rows = [{'variable': [{'concept': 'Country', 'id': c, 'value': f'Name of {c}'},
                               {'concept': 'Time', 'id': f'YR{y}', 'value': str(y)},
                               {'concept': 'Series', 'id': series, 'value': series}],
@@ -73,6 +76,7 @@ class FakeWorldBank:
                            'source': {'id': '6', 'data': part}}).encode()
 
     def indicator(self, url):
+        """One of the five extra indicators."""
         series = re.search(r'/indicator/([\w.]+)', url)[1]
         assert ('source=3' in url) == series.startswith('GOV_WGI')   # governance data is in its own database
         first, last = map(int, re.search(r'date=(\d+):(\d+)', url).groups())
@@ -81,6 +85,7 @@ class FakeWorldBank:
         return json.dumps([{'page': 1, 'pages': 1, 'total': len(rows)}, rows]).encode()
 
     def oghist(self):
+        """A tiny income workbook. `saved_at` changes its bytes but not its cells."""
         book = io.BytesIO()
         with pd.ExcelWriter(book, engine='openpyxl') as writer:
             pd.DataFrame([['GHA', 'Ghana', self.income_group]]).to_excel(
@@ -91,6 +96,7 @@ class FakeWorldBank:
 
 @pytest.fixture
 def bank(monkeypatch):
+    """Put the fake in place of the only function that uses the network."""
     fake = FakeWorldBank()
     monkeypatch.setattr(yearly, 'get', fake.get)
     return fake
@@ -105,6 +111,7 @@ def home(tmp_path):
 
 
 def download(home, day):
+    """A download on this day of December 2026."""
     yearly.download(home, now=pd.Timestamp(f'2026-12-{day:02}', tz='UTC'))
 
 
@@ -115,6 +122,7 @@ def saved(home):
 
 
 def count(home):
+    """The number of snapshots per source."""
     return {source: len(files) for source, files in saved(home).items()}
 
 
@@ -142,6 +150,7 @@ def test_every_ids_column_comes_from_its_documented_series(home, bank):
 
 
 def test_a_new_data_year_is_picked_up(home, bank):
+    """No year is written in: the data year is the last one with real debt totals."""
     bank.data_year = 2026
     download(home, 1)
     ids = pd.read_csv(yearly.latest(home)['ids'])
@@ -168,6 +177,7 @@ def test_oghist_is_kept_exactly_as_downloaded(home, bank):
 
 
 def test_a_dropped_connection_is_tried_again(monkeypatch):
+    """The first reply breaks off halfway, and the second one is complete."""
     replies = [http.client.IncompleteRead(b'half'), b'whole']
 
     class Reply:
@@ -218,6 +228,7 @@ def test_a_change_that_is_undone_is_a_new_snapshot(home, bank):
 
 
 def test_two_changes_on_one_day_do_not_overwrite_each_other(home, bank):
+    """The file names include the time, not only the date."""
     yearly.download(home, now=pd.Timestamp('2026-12-01 09:00', tz='UTC'))
     bank.income_group = 'UM'
     yearly.download(home, now=pd.Timestamp('2026-12-01 10:00', tz='UTC'))
@@ -288,6 +299,7 @@ def test_a_failed_rebuild_is_tried_again(home, bank):
 
 
 def test_a_change_undone_before_the_rebuild_needs_none(home, bank):
+    """The newest snapshot has another name than the one used last, but the same data."""
     download(home, 1)
     yearly.mark_rebuilt(home, yearly.latest(home))
     for day, group in ((2, 'UM'), (3, 'LM')):

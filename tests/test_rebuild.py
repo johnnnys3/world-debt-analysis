@@ -81,22 +81,26 @@ def no_training(monkeypatch):
 
 
 def files(home):
+    """The contents of every live file, to prove what changed. macOS adds .DS_Store by itself, so leave it out."""
     return {str(p.relative_to(home)): p.read_bytes()
             for folder in ('datasets', 'models') for p in (home / folder).iterdir() if p.name != '.DS_Store'}
 
 
 def run(home, staging):
+    """Build and publish, as Airflow does. Returns what publish() returns."""
     rebuild.build(home, staging)
     return rebuild.publish(home, staging)
 
 
 def edit(table, column, value, country, years, key='country_code', year='year'):
+    """A copy with one column changed for one country, in the given years."""
     table = table.copy()
     table.loc[(table[key] == country) & table[year].isin(years), column] = value
     return table
 
 
 def ghana_revised(ids):
+    """A small, believable revision: Ghana's 2024 GNI goes up by 5%."""
     old = ids.loc[(ids.ISO_Code == 'GHA') & (ids.Year == 2024), 'GNI_USD'].item()
     return edit(ids, 'GNI_USD', old * 1.05, 'GHA', [2024], 'ISO_Code', 'Year')
 
@@ -104,6 +108,7 @@ def ghana_revised(ids):
 # --- requirements 4, 7 and 9 ---
 
 def test_nothing_changed_means_no_rebuild(home, staging, monkeypatch):
+    """Most months. It must not even start the slow training."""
     monkeypatch.setattr(rebuild, 'retrain', lambda *args: pytest.fail('retrained without a change'))
     before = files(home)
     assert run(home, staging) == 'unchanged'
@@ -168,6 +173,7 @@ def test_todays_extremes_are_possible(extra):
     (BUDGET, -100, 400), ('current_account_pct_gdp', -100, 400), ('real_gdp_growth_pct', -100, 150),
     ('inflation_pct', -50, 1000), ('political_stability', -4, 4)])
 def test_each_indicator_has_its_own_limits(extra, column, low, high):
+    """The limits themselves are allowed; anything past them is not."""
     rows = extra.head(4).assign(**{column: [low, high, low - 0.1, high + 0.1]})
     kept, blanked = checks.blank_impossible(rows)
     assert kept[column].notna().tolist() == [True, True, False, False]
@@ -175,6 +181,7 @@ def test_each_indicator_has_its_own_limits(extra, column, low, high):
 
 
 def test_more_than_10_impossible_values_stop_the_run(extra):
+    """Up to 10 are blanked and listed in the log. More than that suggests the source itself is broken."""
     assert len(checks.blank_impossible(edit(extra, BUDGET, 9999, 'GHA', range(2001, 2011)))[1]) == 10
     with pytest.raises(checks.CheckFailed, match='11'):
         checks.blank_impossible(edit(extra, BUDGET, 9999, 'GHA', range(2001, 2012)))
@@ -186,6 +193,7 @@ KEYS = ['country_code', 'year']
 
 
 def lose(table, column, share):
+    """A copy in which this share of the column's filled values is blank."""
     table = table.copy()
     filled = table.index[table[column].notna()]
     table.loc[filled[:round(len(filled) * share)], column] = np.nan
@@ -193,6 +201,7 @@ def lose(table, column, share):
 
 
 def move(table, column, share, factor=1.2):
+    """A copy in which this share of the values is multiplied by `factor`. Zeros are skipped: they would not move."""
     table = table.copy()
     filled = table.index[table[column].notna() & (table[column] != 0)]
     table.loc[filled[:round(len(filled) * share)], column] *= factor
@@ -230,15 +239,18 @@ def test_a_suspicious_revision_is_rejected(extra, change, message):
 
 
 def bad_ids(ids, extra):
+    """11% of one debt column moved, which is over the limit of 10%."""
     return {'ids': move(ids, 'GNI_USD', 0.11)}
 
 
 def bad_extra(ids, extra):
+    """6% of one indicator lost, which is over the limit of 5%."""
     return {'extra': lose(extra, 'inflation_pct', 0.06)}
 
 
 @pytest.mark.parametrize('bad', [bad_ids, bad_extra])
 def test_bad_data_leaves_live_files_unchanged(home, staging, ids, extra, no_training, bad):
+    """The build stops, nothing can be published, and the rebuild stays due."""
     snapshot(home, 2, **bad(ids, extra))
     before = files(home)
     with pytest.raises(checks.CheckFailed, match='moved|lost'):
@@ -250,6 +262,7 @@ def test_bad_data_leaves_live_files_unchanged(home, staging, ids, extra, no_trai
 
 
 def test_the_yearly_watchlist_is_checked_too(home, staging, ids, monkeypatch, no_training):
+    """The input can be fine while the training loses a country."""
     def one_country_short(debt, extra):
         result = no_training(debt, extra)
         result.datasets['watchlist_2026.csv'] = result.datasets['watchlist_2026.csv'].iloc[1:]
@@ -279,6 +292,7 @@ def test_more_countries_already_behind_is_not_lost_data(home, staging, ids, monk
 # --- requirement 10: all files or none ---
 
 def test_the_whole_set_is_published_together(home, staging, ids, monkeypatch, no_training):
+    """A file left out would stay from the previous rebuild, next to new ones."""
     published = []
     monkeypatch.setattr(rebuild, 'publish_files', lambda staged, live, names: published.append(set(names)))
     snapshot(home, 2, ids=ghana_revised(ids))
@@ -287,6 +301,7 @@ def test_the_whole_set_is_published_together(home, staging, ids, monkeypatch, no
 
 
 def test_a_failure_while_publishing_restores_everything(home, staging, ids, monkeypatch, no_training):
+    """The worst moment to fail: every file but the last is already swapped."""
     snapshot(home, 2, ids=ghana_revised(ids))
     rebuild.build(home, staging)
     before, real_replace, swapped = files(home), publish.os.replace, []
@@ -325,6 +340,7 @@ def release_2026(home, day, ids, extra):
     new = pd.concat([actual, actual[actual.Year == 2025].assign(Year=2026), ids[ids.Year == 2026].assign(Year=2027)])
     book = openpyxl.load_workbook(CAPSTONE / OGHIST)
     sheet = book[yearly.OGHIST_SHEET]
+    # Excel counts rows from 1, so this is the row that pandas calls 5. Put 2026 in the column after 2025.
     last = max(c.column for c in sheet[6] if c.value == 2025)
     for row in range(6, sheet.max_row + 1):
         sheet.cell(row, last + 1).value = 2026 if row == 6 else sheet.cell(row, last).value
@@ -358,6 +374,7 @@ def test_a_sign_that_is_late_for_the_new_year_does_not_block_it(home, staging, i
 
 
 def test_an_old_approval_does_not_cover_a_later_year(home, staging, ids, extra, no_training):
+    """Each new data year needs its own yes, because each one needs new dashboard labels."""
     release_2026(home, 2, ids, extra)
     (home / 'snapshots/approved_year').write_text('2025')
     assert run(home, staging) == 'held'
@@ -365,6 +382,7 @@ def test_an_old_approval_does_not_cover_a_later_year(home, staging, ids, extra, 
 
 @pytest.mark.parametrize('year', [2025, 2027])
 def test_only_the_waiting_year_can_be_approved(home, staging, ids, extra, no_training, year):
+    """2025 is already live, and 2027 has no data yet."""
     release_2026(home, 2, ids, extra)
     with pytest.raises(checks.CheckFailed, match='2026'):
         rebuild.approve(home, year)

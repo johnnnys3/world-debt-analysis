@@ -36,6 +36,7 @@ def result(debt, extra):
 
 
 def as_file(table):
+    """The table as it would be saved, to compare byte for byte."""
     return table.to_csv(index=False).encode()
 
 
@@ -43,10 +44,12 @@ def as_file(table):
 
 @pytest.mark.parametrize('name', ['watchlist_2026.csv', 'model_backtest.csv', 'behind_rates.csv'])
 def test_todays_files_give_the_current_datasets(result, name):
+    """The module must give exactly what the notebook published."""
     assert as_file(result.datasets[name]) == (DATASETS / name).read_bytes()
 
 
 def saved(name):
+    """A model as it is published now."""
     return joblib.load(CAPSTONE / 'models' / name)
 
 
@@ -55,6 +58,7 @@ def test_retrained_models_score_like_the_saved_ones(result):
     watch = pd.read_csv(DATASETS / 'watchlist_2026.csv')
 
     def same_scores(new, old):
+        """Model files cannot be compared directly, so compare what they predict for all countries."""
         signs = watch[list(old.feature_names_in_)]
         np.testing.assert_array_equal(new.predict_proba(signs), old.predict_proba(signs))
 
@@ -109,6 +113,7 @@ def test_a_score_on_the_line_gets_the_higher_level():
 # --- requirement 9: the same data gives the same result ---
 
 def test_the_order_of_the_rows_does_not_matter(result, debt, extra):
+    """The forests pick their samples by row, so unsorted data would give other scores."""
     again = retraining.retrain(debt.sample(frac=1, random_state=1), extra.sample(frac=1, random_state=1))
     for name, table in result.datasets.items():
         assert as_file(again.datasets[name]) == as_file(table), name
@@ -132,10 +137,12 @@ def test_a_new_data_year_is_scored(result, debt, extra):
 # --- requirement 6: stop on bad data ---
 
 def country_missing(extra):
+    """Ghana is gone."""
     return extra[extra.country_code != 'GHA']
 
 
 def year_missing(extra):
+    """The data year is gone for every country."""
     return extra[extra.year != 2025]
 
 
@@ -182,6 +189,7 @@ def test_a_country_without_a_row_in_the_data_year_stops_the_run(debt, extra):
 
 
 def test_the_auc_limit_is_checked_before_rounding(debt, extra, monkeypatch):
+    """0.796 is under the limit of 0.80, even though the table would show it as 0.80."""
     monkeypatch.setattr(retraining, 'roc_auc_score', lambda *args: 0.796)   # shown as 0.80
     with pytest.raises(checks.CheckFailed, match='0.796'):
         retraining.retrain(debt, extra)
