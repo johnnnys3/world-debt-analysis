@@ -1,7 +1,21 @@
 """Swap checked files into the live folders: all of them, or none."""
+import fcntl
 import os
 import shutil
+from contextlib import contextmanager
 from pathlib import Path
+
+
+@contextmanager
+def publish_lock(home):
+    """One publish at a time: wait for the other one to finish. Take it before the last checks, not only for the swap."""
+    # The lock is on the folder itself, so there is no lock file to clean up. The system drops it if the process dies.
+    folder = os.open(home, os.O_RDONLY)
+    try:
+        fcntl.flock(folder, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(folder)   # also releases the lock
 
 
 def publish_files(staged, live, names):

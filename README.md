@@ -93,6 +93,7 @@ Then start Airflow and switch on `debt_pipeline` in its web page.
 - After a run, open Power BI and choose **Refresh**, then save.
 - The pipeline does not commit the refreshed files to git.
 - The limits for the checks are in [`settings.py`](capstone/pipeline/settings.py).
+- The two publish steps never overlap: if you start one by hand while the other is busy, it waits for it to finish.
 - If the Mac shuts down during `publish` or `publish_yearly`, run that step again so all files match.
 - An open Streamlit app loads the new models by itself after a rebuild.
 - A failed run leaves its files in `capstone/staging/` so you can look at them. They are safe to delete.
