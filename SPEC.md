@@ -29,7 +29,7 @@ monthly run
 | 9 | Safe to re-run | Running twice on the same inputs gives the same datasets |
 | 10 | Never leave a half-published set | A failure during publishing restores the previous files |
 | 11 | Run monthly in the existing Airflow | The DAG loads without errors and one full run succeeds in Airflow 3.4.1 |
-| 12 | Make failures visible | A failed or held run shows in Airflow and raises a macOS notification |
+| 12 | Make failures visible | A failed or held run shows in Airflow. It also posts to Slack if an address is set, and shows a pop-up on a Mac |
 | 13 | Keep today's consumers working | Each monthly run rewrites `watchlist_latest.csv` (read by the Streamlit app) and `powerbi_data.xlsx` (read by Power BI) with the current signs and scores. File names and columns stay the same, and the Streamlit app opens on the result |
 
 ## Data checks (a failure stops the run)

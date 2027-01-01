@@ -12,7 +12,7 @@ DAG_FILE = Path(__file__).parent.parent / 'dags/debt_pipeline.py'
 
 # A small script run by Airflow's Python. It loads the DAG file and prints the facts the tests need as JSON.
 INSPECT = '''
-import importlib.util, json, sys
+import contextlib, importlib.util, io, json, sys
 from unittest import mock
 import pendulum
 from airflow.serialization.serialized_objects import DagSerialization
@@ -32,12 +32,24 @@ with mock.patch("airflow.timetables.trigger.utcnow", return_value=now):
         restriction=TimeRestriction(earliest=None, latest=None, catchup=dag.catchup))
 # Call the failure alert where osascript is missing, and where it hangs. Neither may raise.
 def alert_survives(error):
-    with mock.patch.object(module.subprocess, "run", side_effect=error):
+    with mock.patch.object(module.subprocess, "run", side_effect=error) as run, \
+         mock.patch.object(module.sys, "platform", "darwin"):   # the pop-up is only tried on a Mac
         try:
             module.notify_failure({"task_instance": mock.Mock(task_id="publish")})
-            return True
+            return run.called
         except Exception:
             return False
+# A failure with a Slack address set: what is sent, and what ends up in the log when Slack cannot be reached.
+SECRET = "https://hooks.slack.com/services/T0/B0/secret"
+def slack(address, error=None):
+    log = io.StringIO()
+    with mock.patch.dict("os.environ", {"DEBT_PIPELINE_SLACK_WEBHOOK": address}), \
+         mock.patch.object(module.subprocess, "run"), contextlib.redirect_stdout(log), \
+         mock.patch.object(module.urllib.request, "urlopen", side_effect=error) as urlopen:
+        module.notify_failure({"task_instance": mock.Mock(task_id="publish")})
+    sent = [[c.args[0].full_url, c.args[0].get_header("Content-type"), json.loads(c.args[0].data), c.kwargs["timeout"]]
+            for c in urlopen.call_args_list]
+    return {"sent": sent, "log": log.getvalue()}
 # Airflow may print other things too, so mark where our answer starts.
 print("RESULT" + json.dumps({
     "id": dag.dag_id, "tasks": [t.task_id for t in dag.topological_sort()],
@@ -46,6 +58,8 @@ print("RESULT" + json.dumps({
     "retry_hours": {t.task_id: t.retries * t.retry_delay.total_seconds() / 3600 for t in dag.tasks},
     "alert_survives": {"missing": alert_survives(FileNotFoundError("osascript")),
                        "hangs": alert_survives(module.subprocess.TimeoutExpired("osascript", 30))},
+    "slack": {"set": slack(SECRET), "not set": slack(""), "down": slack(SECRET, OSError("no network")),
+              "typo": slack("hooks.slack.com/services/T0/B0/secret")},
     "alerts": all(t.on_failure_callback for t in dag.tasks),
     "commands": {t.task_id: t.bash_command for t in dag.tasks},
     "rules": {t.task_id: str(getattr(t.trigger_rule, "value", t.trigger_rule)) for t in dag.tasks},
@@ -60,6 +74,7 @@ def dag(tmp_path_factory):
     if not AIRFLOW_PYTHON.exists():
         pytest.skip('Airflow is not installed here (set AIRFLOW_PYTHON)')
     env = {**os.environ, 'AIRFLOW_HOME': str(tmp_path_factory.mktemp('airflow'))}   # never the real metadata database
+    env.pop('DEBT_PIPELINE_SLACK_WEBHOOK', None)   # never a fake failure in a real channel
     # Run the script above and read its answer.
     done = subprocess.run([AIRFLOW_PYTHON, '-c', INSPECT, DAG_FILE], capture_output=True, text=True, env=env)
     assert done.returncode == 0, done.stderr[-2000:]
@@ -117,3 +132,22 @@ def test_every_step_alerts_on_failure(dag):
 def test_a_broken_alert_does_not_raise(dag):
     """An error in the notification would hide the real one."""
     assert dag['alert_survives'] == {'missing': True, 'hangs': True}
+
+
+def test_a_failure_is_posted_to_slack(dag):
+    (address, content_type, message, timeout), = dag['slack']['set']['sent']
+    assert address == 'https://hooks.slack.com/services/T0/B0/secret'
+    assert content_type == 'application/json'
+    assert list(message) == ['text'] and 'publish failed' in message['text']
+    assert timeout <= 30
+
+
+def test_slack_is_optional(dag):
+    assert dag['slack']['not set'] == {'sent': [], 'log': ''}
+
+
+def test_a_slack_problem_is_logged_without_the_secret_address(dag):
+    """Getting here at all means that nothing was raised."""
+    for case in ('down', 'typo'):
+        assert 'Could not post to Slack' in dag['slack'][case]['log'], case
+        assert 'secret' not in dag['slack'][case]['log'], case
