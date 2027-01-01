@@ -351,7 +351,7 @@ def page_specs():
         ('Borrow from development lenders before bond investors',
          'Bond debt comes with higher interest, and higher interest eats more export earnings. Bonds rose from 24% (2000) to 41% (2025) of government debt.'),
         ('Act early on warned countries',
-         'Warned countries fell behind 45% of the time, about 5 times the average. Start with Djibouti, Liberia, Sri Lanka and Fiji, which have two warnings.'),
+         'Warned countries fell behind 45% of the time, about 5 times the average. Start with Djibouti, Liberia and Sri Lanka, which also have a second warning. Fiji has two other warnings, for low savings and high debt payments, but a low missed-payments score.'),
         ('Once behind, settle with lenders quickly',
          'About 9 in 10 countries with 10%+ of debt overdue were still behind 2 years later.'),
         ('Build savings in good years',
