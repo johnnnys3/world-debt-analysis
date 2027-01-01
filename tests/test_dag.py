@@ -66,6 +66,7 @@ def dag(tmp_path_factory):
 
 
 def test_steps_run_in_order(dag):
+    """The yearly steps come first, so the monthly refresh builds on the newest yearly data."""
     assert dag['id'] == 'debt_pipeline'
     assert dag['tasks'] == ['download_yearly', 'rebuild', 'publish_yearly',
                             'download_monthly', 'build_and_check', 'publish']
@@ -77,6 +78,7 @@ def test_a_missed_run_starts_when_airflow_is_back(dag):
 
 
 def test_runs_never_overlap(dag):
+    """Two runs at once could publish over each other."""
     assert dag['max_active_runs'] == 1
 
 
@@ -102,8 +104,10 @@ def test_the_monthly_steps_do_not_clear_a_held_rebuild(dag):
 
 
 def test_every_step_alerts_on_failure(dag):
+    """A step without an alert could fail for months before anyone looks."""
     assert dag['alerts']
 
 
 def test_a_broken_alert_does_not_raise(dag):
+    """An error in the notification would hide the real one."""
     assert dag['alert_survives'] == {'missing': True, 'hangs': True}

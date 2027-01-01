@@ -63,6 +63,7 @@ def run(home, staging):
 # --- the whole refresh ---
 
 def test_refresh_updates_watchlist_and_workbook(home, staging, monkeypatch):
+    """The normal case, from download to both published files."""
     monkeypatch.setattr(update_monthly, 'fetch', fake_fetch(TODAY - 1))
     run(home, staging)
     watch = pd.read_csv(home / WATCHLIST)
@@ -76,6 +77,7 @@ def test_refresh_updates_watchlist_and_workbook(home, staging, monkeypatch):
 
 
 def test_build_does_not_touch_live_files(home, staging, monkeypatch):
+    """Only the publish step may change what the dashboards read."""
     monkeypatch.setattr(update_monthly, 'fetch', fake_fetch(TODAY - 1))
     before = live_bytes(home)
     monthly.download(staging)
@@ -100,6 +102,7 @@ def test_running_twice_gives_the_same_data(home, staging, monkeypatch):
     fake_fetch(TODAY - 1, countries=['GHA', 'KEN']),        # almost every country missing
 ], ids=['stale', 'few countries'])
 def test_bad_download_leaves_live_files_unchanged(home, staging, monkeypatch, bad):
+    """The run must stop at the checks, before publishing."""
     monkeypatch.setattr(update_monthly, 'fetch', bad)
     before = live_bytes(home)
     with pytest.raises(checks.CheckFailed):
@@ -151,6 +154,7 @@ def rescore(home, monkeypatch):
 
 
 def test_levels_use_the_cutoff_of_the_retrained_model(home, monkeypatch):
+    """A retrain can choose another cut-off than the old fixed 0.5."""
     path = home / 'models/missed_payments_2_years.joblib'
     model = joblib.load(path)
     model.warning_cutoff = 0.3
@@ -170,6 +174,7 @@ def test_hit_rates_come_from_the_model(home, monkeypatch):
     joblib.dump(model, path)
     yearly = pd.read_csv(home / 'datasets/watchlist_2026.csv')
     high = yearly['Level (by 2027)'] == 'High (warning)'
+    # Make the yearly watchlist one without any High country, so it has no hit rate for that level.
     yearly.loc[high, ['Level (by 2027)', 'Past hit rate (%)']] = ['Medium', 10.0]
     yearly.to_csv(home / 'datasets/watchlist_2026.csv', index=False)
     watch = rescore(home, monkeypatch)
@@ -179,6 +184,7 @@ def test_hit_rates_come_from_the_model(home, monkeypatch):
 
 
 def test_yearly_label_names_the_data_year(home, monkeypatch):
+    """The label must come from the data: here every year is moved one ahead."""
     path = home / 'datasets/debt_cleaned.csv'
     debt = pd.read_csv(path)
     debt.assign(year=debt.year + 1).to_csv(path, index=False)
@@ -202,6 +208,7 @@ def test_fresh_signs_pass():
 
 
 @pytest.mark.parametrize('signs, message', [
+    # One early reporter must not hide that the other 59 are stale.
     (monthly_signs([STALE] * 59 + [TODAY], TODAY), 'reserves_usd is 9 months old'),
     (monthly_signs(STALE, TODAY), 'reserves_usd is 9 months old'),
     (monthly_signs(TODAY, STALE), 'inflation_pct is 9 months old'),
@@ -236,6 +243,7 @@ def test_bad_watchlist_is_rejected(watch, break_it, message):
 # --- publishing ---
 
 def test_failed_publish_restores_every_file(tmp_path, monkeypatch):
+    """All files or none: a dashboard must never show a mix of old and new."""
     live, staged = tmp_path / 'live', tmp_path / 'staged'
     for folder, text in ((live, 'old'), (staged, 'new')):
         folder.mkdir()
