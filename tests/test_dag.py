@@ -43,6 +43,7 @@ print("RESULT" + json.dumps({
     "id": dag.dag_id, "tasks": [t.task_id for t in dag.topological_sort()],
     "after_gap": after_gap.logical_date.isoformat()[:16], "max_active_runs": dag.max_active_runs,
     "retries": {t.task_id: t.retries for t in dag.tasks},
+    "retry_hours": {t.task_id: t.retries * t.retry_delay.total_seconds() / 3600 for t in dag.tasks},
     "alert_survives": {"missing": alert_survives(FileNotFoundError("osascript")),
                        "hangs": alert_survives(module.subprocess.TimeoutExpired("osascript", 30))},
     "alerts": all(t.on_failure_callback for t in dag.tasks),
@@ -86,6 +87,11 @@ def test_only_the_downloads_retry(dag):
     assert dag['retries'].pop('download_yearly') >= 2
     assert dag['retries'].pop('download_monthly') >= 2
     assert set(dag['retries'].values()) == {0}   # a failed data check will not fix itself
+
+
+def test_the_downloads_keep_trying_while_the_computer_sleeps(dag):
+    assert dag['retry_hours']['download_yearly'] >= 12
+    assert dag['retry_hours']['download_monthly'] >= 12
 
 
 def test_a_held_year_is_visible_and_the_monthly_refresh_goes_on(dag):
