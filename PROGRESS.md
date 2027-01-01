@@ -1,30 +1,28 @@
 # Progress
-Updated: 2026-12-31 22:45
+Updated: 2027-01-01 04:30
 
 ## Goal
 An Airflow pipeline that keeps the debt dashboards current: a monthly refresh, plus a rebuild and retrain when the World Bank changes the yearly data. Requirements: `SPEC.md`. Terms: `CONTEXT.md`.
 
 ## State
+All five slices of the pipeline are merged (pull requests 1-8). Pull request 9 was meant to add a lock, so the two publish steps cannot overlap, but it was merged without that commit. The lock has a new pull request from the same branch, `fix/publish-lock`.
 
-| Slice | Status |
-|---|---|
-| 1. Monthly refresh in Airflow | Merged (pull requests 1 and 2). Linked into `~/airflow/dags`, loads without errors, paused |
-| 2. Yearly downloads, snapshots, change detection (requirements 1-4) | Merged (pull request 3). In the DAG since slice 5 |
-| 3. Cleaning module (`pipeline/cleaning.py`) | Merged (pull request 4). Gives the current `debt_cleaned.csv` byte for byte |
-| 4. Retraining module (`pipeline/retraining.py`) | Merged (pull request 5). Gives the current three datasets byte for byte, and models with the same scores |
-| 5a. Rebuild, checks, hold (`pipeline/rebuild.py`) | Built on `feat/yearly-rebuild`, pull request 6 waiting for the user |
-| 5b. Rebuild in the DAG, app loads new models | Built on `feat/rebuild-in-airflow`, on top of pull request 6. Waiting for the user |
+The first live run finished on 1 January 2027 at 04:12 UTC, with `airflow dags test`. All six steps passed on the fourth download try; the first three failed because the Mac could not reach the network. It published the World Bank's December revision. High warnings went from 10 to 8: Burundi and Uzbekistan became Medium, and Kenya went from Medium to Low. The data year is still 2025.
 
-Tests: `.venv/bin/python -m pytest -q`, 125 passed (about 5 minutes, mostly training). `-m live` last passed before slice 5.
+The DAG is linked into `~/airflow/dags` and still paused.
 
-Proven in Airflow 3.4.1 with `airflow dags test`, on a temporary copy of the project: a real rebuild and refresh, a second run without changes, a simulated 2026 that is held, and its publication after approval.
+Tests: `.venv/bin/python -m pytest -q`, 136 passed (about 5 to 8 minutes, mostly training). The lock adds 2 more.
 
-Unchecked: a run on the live files, a run started by the scheduler since slice 5, and a Power BI refresh.
+Unchecked: a run started by the scheduler, a Power BI refresh, and `-m live` since slice 5.
 
 ## Next step
-1. The user merges pull request 6, then the one on top of it.
-2. With the user's yes, run the DAG once on the live files. It publishes the World Bank's December revision. On the copy, High warnings went from 10 to 8: Burundi and Uzbekistan became Medium, and Kenya went from Medium to Low.
-3. Then update the watchlist named in `README.md`, check the texts in the Power BI report, and commit the new files in `datasets/` and `models/`.
+1. The user merges the pull requests with the new data (`data/first-live-run`) and the lock (`fix/publish-lock`).
+2. Update the texts that still have the old numbers, together in the Power BI report, `capstone/build_world_debt_report.py` and `capstone/POWERBI.md`. Wait until the user has committed their own Power BI changes:
+   - 10 warned countries is now 8, and 44% of warnings came true is now 45%
+   - 24 countries flagged to go over 20% of exports is now 26, with an AUC of 0.90 instead of 0.91
+   - Fiji now has two warnings, next to Djibouti, Liberia and Sri Lanka
+3. Decide how the monthly run copes with a sleeping Mac: the download retries can all be used up while the lid is closed.
+4. With the user's yes, switch on the DAG. The next scheduled run is 5 January 2027, 09:00 UTC.
 
 Before a new data year is approved: `export_powerbi.py` and the report have 2025, 2026 and 2027 written in. They must be updated first.
 

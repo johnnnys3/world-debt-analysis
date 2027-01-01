@@ -37,11 +37,11 @@ To open it: in Power BI Desktop (Windows), open `capstone/WORLD_DEBT_ANALYSIS_BU
 | Result | Score |
 |---|---|
 | Average AUC across 5 test periods (2010–2023) | **0.85** |
-| Past warnings that came true | **44%**, about 5x the average |
+| Past warnings that came true | **45%**, about 5x the average |
 | Low-savings warning (reserves under 3 months of imports), AUC | 0.96 |
-| High-payments warning (debt payments over 20% of exports), AUC | 0.91 |
+| High-payments warning (debt payments over 20% of exports), AUC | 0.90 |
 
-**2026–27 watchlist:** Djibouti, Moldova, Serbia, Sri Lanka, Liberia, Iran, Chad, Belize, Uzbekistan and Burundi. Djibouti and Liberia also have a low-savings warning, and Sri Lanka a high-debt-payments warning.
+**2026–27 watchlist:** Djibouti, Moldova, Serbia, Sri Lanka, Iran, Liberia, Chad and Belize. Djibouti and Liberia also have a low-savings warning, and Sri Lanka a high-debt-payments warning.
 
 ## Data
 
