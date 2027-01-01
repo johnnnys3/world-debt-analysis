@@ -73,6 +73,7 @@ def test_todays_files_give_the_current_backtest(result):
 
 def test_todays_files_give_the_current_behind_rates(result):
     new, old = result.datasets['behind_rates.csv'], pd.read_csv(DATASETS / 'behind_rates.csv')
+    assert list(new.columns) == list(old.columns)
     assert new.astype(str).values.tolist() == old.astype(str).values.tolist()   # only counted, so exact everywhere
 
 
