@@ -311,7 +311,7 @@ def page_specs():
     k, g = cards_row(5, width=1560), charts_rows(3, 3)
     pages.append(('whats-coming', "What's coming", [
         header("Who may fall behind next? (2026–27)",
-               '10 countries get a warning that they may start missing payments. In the past, 44% of such warnings came true, about 5 times the average. '
+               '8 countries get a warning that they may start missing payments. In the past, 45% of such warnings came true, about 5 times the average. '
                'Djibouti and Liberia also have a low-savings warning, and Sri Lanka a high-debt-payments warning.'),
         card(('measure', 'Countries', 'Missed-payment warnings'), 'Countries warned they may miss payments', k[0]),
         card(('measure', 'Countries', 'Warnings that came true (%)'), 'Past warnings that came true (%)', k[1]),
@@ -347,11 +347,11 @@ def page_specs():
         ('Keep savings of at least 3 months of imports',
          'The year before missing payments, savings covered 14% of debt vs 36% for countries paying on time. The low-savings warning is the most accurate one.'),
         ('Treat 15–20% of export earnings spent on debt as the danger zone',
-         '49 countries are above 15%, double the 24 of 2010. 24 are flagged to go over 20% next year. Ghana hit 36% in 2019, three years before it stopped paying.'),
+         '49 countries are above 15%, double the 24 of 2010. 26 are flagged to go over 20% next year. Ghana hit 36% in 2019, three years before it stopped paying.'),
         ('Borrow from development lenders before bond investors',
          'Bond debt comes with higher interest, and higher interest eats more export earnings. Bonds rose from 24% (2000) to 41% (2025) of government debt.'),
         ('Act early on warned countries',
-         'Warned countries fell behind 44% of the time, about 5 times the average. Start with Djibouti, Liberia and Sri Lanka, which have two warnings.'),
+         'Warned countries fell behind 45% of the time, about 5 times the average. Start with Djibouti, Liberia and Sri Lanka, which also have a second warning. Fiji has two other warnings, for low savings and high debt payments, but a low missed-payments score.'),
         ('Once behind, settle with lenders quickly',
          'About 9 in 10 countries with 10%+ of debt overdue were still behind 2 years later.'),
         ('Build savings in good years',
