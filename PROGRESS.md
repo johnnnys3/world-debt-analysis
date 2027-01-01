@@ -1,5 +1,5 @@
 # Progress
-Updated: 2027-01-01 09:30
+Updated: 2027-01-01 10:30
 
 ## Goal
 An Airflow pipeline that keeps the debt dashboards current: a monthly refresh, plus a rebuild and retrain when the World Bank changes the yearly data. Requirements: `SPEC.md`. Terms: `CONTEXT.md`.
@@ -20,7 +20,7 @@ Unchecked: a run started by the scheduler, a Power BI refresh, and `-m live` sin
 2. The user refreshes the report in Power BI Desktop and saves it. The report still has uncommitted changes of the user; the new texts are in those files too.
 3. With the user's yes, switch on the DAG. The next scheduled run is 5 January 2027, 09:00 UTC.
 
-After each rebuild that changes the warnings or the past hit rates, update the numbers in the written texts. They are in three places: the report, `capstone/build_world_debt_report.py` and `capstone/POWERBI.md`.
+After each rebuild, check every number in the written texts and update the ones that changed: warnings, past hit rates, behind rates and debt figures, such as the 49 countries above 15% of exports. They are in three places: the report, `capstone/build_world_debt_report.py` and `capstone/POWERBI.md`.
 
 Before a new data year is approved: `export_powerbi.py` and the report have 2025, 2026 and 2027 written in. They must be updated first.
 

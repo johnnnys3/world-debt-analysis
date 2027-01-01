@@ -57,16 +57,20 @@ def test_todays_files_give_the_current_watchlist(result):
     assert list(new.columns) == list(old.columns)
     pd.testing.assert_frame_equal(new[exact], old[exact], check_dtype=False, rtol=1e-9)
     pd.testing.assert_frame_equal(new[scores], old[scores], check_exact=False, rtol=0, atol=CLOSE)
-    # A country right on the line between two levels may land on the other side.
-    on_the_line = ((old['Risk by 2027'] - 25).abs() < CLOSE) | ((old['Risk by 2027'] - 50).abs() < CLOSE)
-    assert new.loc[~on_the_line, 'Level (by 2027)'].tolist() == old.loc[~on_the_line, 'Level (by 2027)'].tolist()
-    np.testing.assert_allclose(new.loc[~on_the_line, 'Past hit rate (%)'], old.loc[~on_the_line, 'Past hit rate (%)'], atol=2)
+    # The level must fit the new score. That also covers a country right on the line, which may land on the other side.
+    scored = new['Risk by 2027'].notna()
+    fits = pd.cut(new.loc[scored, 'Risk by 2027'], [0, 25, 50, 101], right=False, labels=['Low', 'Medium', 'High (warning)'])
+    assert new.loc[scored, 'Level (by 2027)'].tolist() == fits.tolist()
+    assert set(new.loc[~scored, 'Level (by 2027)']) == {'Already behind (5%+ overdue)'}
+    same = new['Level (by 2027)'] == old['Level (by 2027)']
+    np.testing.assert_allclose(new.loc[same, 'Past hit rate (%)'], old.loc[same, 'Past hit rate (%)'], rtol=0, atol=2)
 
 
 def test_todays_files_give_the_current_backtest(result):
     new, old = result.datasets['model_backtest.csv'], pd.read_csv(DATASETS / 'model_backtest.csv')
     exact = ['Predict years', 'Fell behind']
     assert new[exact].values.tolist() == old[exact].values.tolist()
+    # One country on the line makes a difference: 2010-2012 has 9 false alarms on an Apple chip and 10 on an Intel one.
     for column, close in {'Caught': 1, 'False alarms': 1, 'Warnings right (%)': 5, 'AUC': 0.011}.items():
         np.testing.assert_allclose(new[column], old[column], rtol=0, atol=close, err_msg=column)
 
