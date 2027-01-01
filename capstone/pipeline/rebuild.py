@@ -41,6 +41,7 @@ SCORES = ['Risk 2026', 'Risk by 2027', 'Past hit rate (%)']   # blank for countr
 
 
 def live_year(home):
+    """The newest data year that the dashboards show now."""
     return int(pd.read_csv(home / DEBT, usecols=['year'])['year'].max())
 
 
@@ -50,10 +51,16 @@ def actual(ids):
 
 
 def names(snapshots):
+    """{source: file name}, to note which snapshots a rebuild used."""
     return {source: path.name for source, path in snapshots.items()}
 
 
 def build(home, staging):
+    """Clean, check and retrain in staging.
+
+    When no snapshot changed since the last rebuild, it only writes that down in rebuild.json. publish() needs the
+    record to tell "nothing to do" from a build that did not finish.
+    """
     home, staging = Path(home), Path(staging)
     record = staging / 'rebuild.json'   # written last: publish() refuses to run without it
     record.unlink(missing_ok=True)
@@ -98,6 +105,7 @@ def build(home, staging):
 
 
 def approved_year(home):
+    """The data year approved last, or None."""
     path = Path(home) / 'snapshots/approved_year'
     return int(path.read_text()) if path.exists() else None
 
@@ -123,6 +131,7 @@ def publish(home, staging):
 
 
 def approve(home, year):
+    """Let the next run publish `year`. Only the year that is waiting can be approved, so a typo cannot approve another."""
     home = Path(home)
     newest = int(actual(pd.read_csv(yearly.latest(home)['ids']))['Year'].max())
     live = live_year(home)
@@ -132,6 +141,7 @@ def approve(home, year):
 
 
 def main(args=None):
+    """The command line. Airflow runs build and publish; a person runs approve."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     steps = parser.add_subparsers(dest='step', required=True)
     for step in ('build', 'publish'):

@@ -27,10 +27,13 @@ import uuid
 import zipfile
 from pathlib import Path
 
+# Fixed on purpose: ids are made from this and a label, so every build gives the same ids.
 NAMESPACE = uuid.UUID('1e19e9e4-7f9a-4e2b-9c75-2a7f3b89c4a1')
+# The file format versions that Power BI Desktop writes.
 PAGE_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json'
 VISUAL_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json'
 PAGES_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json'
+# Power BI's own numbers for its aggregations.
 AGG = {'sum': 0, 'avg': 1, 'min': 3, 'max': 4, 'median': 6}
 
 # Charts sheet written by export_powerbi.py: (column, TMDL dataType, Power Query type)
@@ -39,16 +42,19 @@ CHARTS_COLUMNS = [('Chart', 'string', 'type text'), ('Year', 'int64', 'Int64.Typ
 
 
 def stable_id(label: str, length: int = 20) -> str:
+    """The same label always gives the same id, so rebuilding does not rename every page and visual."""
     return uuid.uuid5(NAMESPACE, label).hex[:length]
 
 
 # ---------- fields: ('col' | 'measure' | 'sum' | 'avg' | ..., table, field) ----------
 
 def _column(table, field):
+    """Power BI's way of writing table[field]."""
     return {'Expression': {'SourceRef': {'Entity': table}}, 'Property': field}
 
 
 def field_expr(f):
+    """A field tuple as the JSON that Power BI expects."""
     kind, table, field = f[:3]
     if kind == 'col':
         return {'Column': _column(table, field)}
@@ -58,6 +64,7 @@ def field_expr(f):
 
 
 def projection(f, active=False):
+    """One field in a visual. An optional fourth item in the tuple is the name shown to the reader."""
     kind, table, field = f[:3]
     ref = f'{table}.{field}' if kind in ('col', 'measure') else f'{kind.title()}({table}.{field})'
     item = {'field': field_expr(f), 'queryRef': ref, 'nativeQueryRef': field, 'displayName': f[3] if len(f) > 3 else field}
@@ -67,6 +74,7 @@ def projection(f, active=False):
 
 
 def literal(v):
+    """A constant in a filter: whole numbers end in L, and text is quoted with any quotes inside it doubled."""
     return {'Literal': {'Value': f'{v}L' if isinstance(v, int) else "'" + str(v).replace("'", "''") + "'"}}
 
 
@@ -80,6 +88,7 @@ def in_filter(name, table, field, values):
 
 
 def text_prop(s):
+    """A text setting, such as a title. Quotes inside it are doubled."""
     return {'expr': {'Literal': {'Value': "'" + s.replace("'", "''") + "'"}}}
 
 
@@ -104,6 +113,7 @@ def bars(name, pos, ascending=False, part=False, kind='clusteredBarChart'):
 
 
 def trend(table, y, pos, title, kind='lineChart', series=None, where=None):
+    """One value per year, oldest first. `series`: the column that splits it into lines or colours."""
     roles = {'Category': [('col', table, 'Year')], 'Y': [('sum', table, y)]}
     if series:
         roles['Series'] = [('col', table, series)]
@@ -112,10 +122,12 @@ def trend(table, y, pos, title, kind='lineChart', series=None, where=None):
 
 
 def card(field, title, pos, decimals=0):
+    """One big number from a field of the model. kpi() below does the same from the Charts table."""
     return {'type': 'card', 'title': title, 'pos': pos, 'roles': {'Values': [field]}, 'decimals': decimals}
 
 
 def table(fields, title, pos, where=None, sort=None):
+    """A plain table with the given fields as columns."""
     return {'type': 'tableEx', 'title': title, 'pos': pos, 'roles': {'Values': fields}, 'where': where or {}, 'sort': sort}
 
 
@@ -141,6 +153,7 @@ def kpi(label, pos, title=None):
 
 
 def slicer(field, title, pos):
+    """A dropdown that filters the whole page."""
     return {'type': 'slicer', 'title': title, 'pos': pos, 'roles': {'Values': [field]}}
 
 
@@ -149,6 +162,7 @@ CARDS_TOP, CARDS_H, CHARTS_TOP = 92, 120, 232
 
 
 def cards_row(n, width=1872):
+    """Positions for n cards in the row under the header."""
     return grid(n, 1, top=CARDS_TOP, bottom=CARDS_TOP + CARDS_H, width=width)
 
 
@@ -159,6 +173,11 @@ def charts_rows(*cols):
 
 
 def page_specs():
+    """Every page as (key, name, visuals), in the order of the report.
+
+    The takeaways and some titles have numbers and years written in. Check them when the data changes.
+    """
+    # Shorthands: C + ('Region',) is a column of Countries, and H(column, label) is a sum from History.
     C = ('col', 'Countries')
     H = lambda col, label: ('sum', 'History', col, label)
     ghana_2025 = {('History', 'Country'): ['Ghana'], ('History', 'Year'): [2025]}
@@ -348,12 +367,15 @@ def page_specs():
 # ---------- JSON builders ----------
 
 def make_visual(page_key, spec, tab):
+    """Turn one spec into (id, the content of its visual.json). `tab`: its place in the tab and stacking order."""
     vid = stable_id(page_key + '/' + str(tab) + '/' + spec.get('title', spec['type']))
     visual = {'visualType': spec['type'], 'drillFilterOtherVisuals': True}
+    # A text box has paragraphs and no query. All the other visuals read fields.
     if spec['type'] == 'textbox':
         visual['objects'] = {'general': [{'properties': {'paragraphs': [
             {'textRuns': [{'value': text, 'textStyle': {'fontSize': size, **({'fontWeight': weight} if weight else {})}}]}
             for text, size, weight in spec['text']]}}]}
+        # The theme gives text boxes no frame, so switch it on for the boxes that need one.
         if spec.get('box'):
             on = {'show': {'expr': {'Literal': {'Value': 'true'}}}}
             visual['visualContainerObjects'] = {'background': [{'properties': on}], 'border': [{'properties': on}],
@@ -442,6 +464,7 @@ def read_schema(model_dir):
         m = re.search(r"^table\s+(?:'([^']+)'|(\S+))", s, re.M)
         if not m:
             continue
+        # A name is either in single quotes (with quotes inside it doubled) or a single word.
         names = lambda kind: {a or b for a, b in re.findall(rf"^\s*{kind}\s+(?:'((?:[^']|'')+)'|([^\s=]+))", s, re.M)}
         schema[m.group(1) or m.group(2)] = {'columns': {n.replace("''", "'") for n in names('column')},
                                             'measures': {n.replace("''", "'") for n in names('measure')}}
@@ -451,10 +474,13 @@ def read_schema(model_dir):
 def ensure_charts_table(model_dir):
     """Add the Charts table (sheet written by export_powerbi.py) to the model, same Excel file as the others."""
     tables = model_dir / 'definition' / 'tables'
+    # Already there, for example when the archive was saved from a report built earlier.
     if (tables / 'Charts.tmdl').exists():
         return False
+    # Read the path of the Excel file from a table that already uses it.
     source = re.search(r'File\.Contents\("([^"]+)"\)', (tables / 'Countries.tmdl').read_text(encoding='utf-8')).group(1)
     lines = ['table Charts', f'\tlineageTag: {uuid.uuid5(NAMESPACE, "table/Charts")}', '']
+    # The table in TMDL, Power BI's text format. Indentation has a meaning there, so the tabs matter.
     for name, dtype, _ in CHARTS_COLUMNS:
         lines += [f'\tcolumn {name}', f'\t\tdataType: {dtype}']
         if name == 'Year':
@@ -471,6 +497,7 @@ def ensure_charts_table(model_dir):
               '\t\t\t\tin', '\t\t\t\t  #"Changed column type"', '', '\tannotation PBI_ResultType = Table', '']
     (tables / 'Charts.tmdl').write_text('\n'.join(lines), encoding='utf-8')
 
+    # The model also lists its tables by name, so add Charts to both lists.
     model = model_dir / 'definition' / 'model.tmdl'
     s = model.read_text(encoding='utf-8')
     s = re.sub(r'(annotation PBI_QueryOrder = \[.*?)\]', r'\1,"Charts"]', s, count=1)
@@ -480,10 +507,12 @@ def ensure_charts_table(model_dir):
 
 
 def validate(schema, specs):
+    """Stop if a visual uses a field the model does not have. Power BI would only show it as a broken visual."""
     errors = []
     for _, _, visuals in specs:
         for v in visuals:
             fields = [f for fs in v.get('roles', {}).values() for f in fs]
+            # Filters and sort orders use fields too.
             fields += [('col', t, f) for t, f in v.get('where', {})]
             if v.get('sort'):
                 fields.append(v['sort'][0])
@@ -499,6 +528,7 @@ def validate(schema, specs):
 
 
 def build(project_root):
+    """Write the theme, the Charts table and all pages into an unpacked project."""
     report_dir = project_root / 'WORLD DEBT ANALYSIS.Report'
     model_dir = project_root / 'WORLD DEBT ANALYSIS.SemanticModel'
     if not report_dir.exists() or not model_dir.exists():
@@ -515,6 +545,7 @@ def build(project_root):
         pid = stable_id('page/' + page_key)
         order.append(pid)
         pdir = pages_dir / pid
+        # Start each page empty, so visuals that were removed from the specs do not stay behind.
         if pdir.exists():
             shutil.rmtree(pdir)
         (pdir / 'visuals').mkdir(parents=True)
@@ -532,6 +563,7 @@ def build(project_root):
 
 
 def main():
+    """Unpack the archive, build the pages in it, and zip the result."""
     ap = argparse.ArgumentParser(description='Build the World Debt Analysis report pages into a PBIP project.')
     ap.add_argument('archive', help='Path to Archive.zip (PBIP project saved from Power BI Desktop)')
     ap.add_argument('--output', help='Output project folder (default: WORLD_DEBT_ANALYSIS_BUILT next to the archive)')
@@ -540,14 +572,17 @@ def main():
     out = Path(args.output).expanduser().resolve() if args.output else archive.parent / 'WORLD_DEBT_ANALYSIS_BUILT'
     if not archive.exists():
         raise FileNotFoundError(archive)
+    # Careful: this deletes the earlier build, including changes made to it in Power BI Desktop.
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
     with zipfile.ZipFile(archive) as z:
         for info in z.infolist():
+            # __MACOSX holds hidden files that macOS adds to an archive.
             if info.is_dir() or info.filename.startswith('__MACOSX/'):
                 continue
             target = (out / info.filename).resolve()
+            # A name such as ../../file would write outside the output folder.
             if out not in target.parents:
                 raise ValueError('Unsafe path in archive: ' + info.filename)
             target.parent.mkdir(parents=True, exist_ok=True)

@@ -21,18 +21,22 @@ from . import settings
 from .checks import require
 
 KEYS = ['country_code', 'year']
+# The 21 warning signs. The order matters: the models expect their columns in it.
 SIGNS = ['reserves_pct_of_debt', 'unpaid_pct_of_debt', 'debt_pct_of_gni', 'debt_payments_pct_of_exports',
          'short_term_debt_pct', 'avg_interest_new_loans_pct', 'bond_share', 'low_interest_debt_pct',
          'gni_growth', 'exports_growth', 'reserves_change_2y', 'unpaid_change_1y', 'debt_change_2y',
          'interest_change_1y', 'worst_overdue_past_5y', 'fell_behind_before', 'inflation_pct',
          'current_account_pct_gdp', 'real_gdp_growth_pct', 'political_stability', 'budget_balance_pct_gdp']
+# The 6 numbers that the app's Quick check asks for.
 QUICK_SIGNS = ['unpaid_pct_of_debt', 'unpaid_change_1y', 'fell_behind_before',
                'reserves_pct_of_debt', 'debt_pct_of_gni', 'avg_interest_new_loans_pct']
+# The two questions, as the names of their answer columns (1 = yes).
 ONE_YEAR, TWO_YEARS = 'falls_behind_next_year', 'falls_behind_within_2_years'
 
 BEHIND = 5             # % overdue: from here a country is already behind, and gets no score
 LAST_LEARN_YEAR = 2015   # the notebook tests on 2016 and later
 BACKTEST = [2009, 2012, 2015, 2018, 2021]   # learn up to this year, predict the next three
+# The candidates: 0.10, 0.15, and so on up to 0.70.
 CUTOFFS = np.round(np.arange(0.10, 0.71, 0.05), 2)
 LEVELS = ['Low', 'Medium', 'High (warning)']   # Medium starts at half the cut-off
 
@@ -44,6 +48,7 @@ SIDE_WARNINGS = {
 
 
 class Result(NamedTuple):
+    """What a retrain gives back: file name -> table, and file name -> model."""
     datasets: dict
     models: dict
 
@@ -63,10 +68,12 @@ SIDE_MODEL = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05, ra
 
 
 def fit(model, data, signs, target):
+    """A newly trained copy. The model passed in stays untrained, so it can be used again."""
     return clone(model).fit(data[signs], data[target])
 
 
 def risk(model, data, signs):
+    """The score of each row, from 0 to 1. Column 1 is the answer 'yes'."""
     return model.predict_proba(data[signs])[:, 1]
 
 
@@ -80,6 +87,7 @@ def add_signs(debt, extra):
     df = debt.merge(extra, on=KEYS, how='left', validate='one_to_one').sort_values(['country', 'year'])
 
     def by_country(column):
+        """Changes must stay within a country. Grouped again each time, because the columns are added one by one."""
         return df.groupby('country')[column]
 
     df['unpaid_pct_of_debt'] = (df['unpaid_principal_usd'] + df['unpaid_interest_usd']) / df['total_external_debt_usd'] * 100
@@ -159,6 +167,7 @@ def side_warnings(df):
     """The two cash warnings: watchlist column -> the model and what the dashboards show about it."""
     saved = {}
     for column, (sign, in_trouble, name) in SIDE_WARNINGS.items():
+        # The 21 signs plus this warning's own number, without repeating it if it is already one of them.
         signs = list(dict.fromkeys(SIGNS + [sign]))
         next_year = df.groupby('country')[sign].shift(-1)
         data = df[next_year.notna() & df[sign].notna()].assign(y=in_trouble(next_year).astype(int))
@@ -202,6 +211,7 @@ def watchlist(df, model_1y, model_2y, hit_rates, side):
 
 
 def retrain(debt, extra):
+    """The whole step: signs, cut-offs, backtest, final models and the watchlist."""
     df = add_signs(debt, extra)
     now = df[df['year'] == df['year'].max()]
     gone = sorted(set(df['country_code']) - set(now['country_code']))

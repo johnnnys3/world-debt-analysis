@@ -5,6 +5,11 @@ from pathlib import Path
 
 
 def publish_files(staged, live, names):
+    """Copy `names` (paths inside both folders) from staged to live. If a file fails, try to put every live file back.
+
+    Putting back can fail too. Then some live files are new, and the .old copies are still there to restore by hand.
+    An error while deleting the .old copies at the end comes after the swap: all the new files are already live.
+    """
     staged, live = Path(staged), Path(live)
     # Next to each live file: a .new copy to swap in, and an .old copy to go back to.
     # Same folder means same disk, which is what makes the swap below instant.

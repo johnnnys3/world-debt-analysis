@@ -13,6 +13,7 @@ from . import settings
 from .checks import require
 from .yearly import OGHIST_SHEET, oghist_sheets
 
+# Read as text, and stripped of stray spaces.
 TEXT = ['Country', 'ISO_Code', 'Region', 'Income_Group', 'Lending_Type', 'Data_Status']
 # A row with none of these has no debt data at all.
 CORE = ['Ext_Debt_Total_USD', 'Short_Term_Debt_USD', 'Interest_Payments_USD', 'IMF_Credit_USD']
@@ -108,6 +109,7 @@ def clean_debt(raw):
     debt = raw[raw['Data_Status'] == 'Actual'].sort_values(['Country', 'Year'])
     # Timor-Leste had no debt before 2012, so its blanks are zeros.
     timor = (debt['ISO_Code'] == 'TLS') & (debt['Year'] < 2012)
+    # The first 7 columns say which row it is; the rest are figures.
     figures = debt.columns[7:]
     debt.loc[timor, figures] = debt.loc[timor, figures].fillna(0)
     debt = debt.dropna(subset=CORE, how='all')
@@ -117,16 +119,20 @@ def clean_debt(raw):
     require(not gone, f'The debt file has no debt figures for {sorted(gone)}')
 
     debt[ZERO] = debt[ZERO].fillna(0)
+    # Per country, so a gap is never filled with another country's values. 'inside' means only between two known
+    # values, and limit=2 means that a longer gap is filled for its first two years only.
     debt[INTERPOLATE] = (debt.groupby('Country')[INTERPOLATE]
                          .transform(lambda x: x.interpolate(limit=2, limit_area='inside')))
     for ratio, (part, whole) in RATIOS.items():
         debt[ratio] = debt[ratio].fillna(debt[part] / debt[whole] * 100)
+    # Dividing by zero gives infinity: treat it as missing.
     return debt.rename(columns=NAMES).replace([np.inf, -np.inf], np.nan)
 
 
 def income_groups(sheet, countries, years):
     """The World Bank's label for each country in each year: one row per country, one column per year."""
     header = sheet.iloc[YEAR_ROW]
+    # Year -> its column in the sheet.
     columns = {year: column for column, year in header.items() if year in years}
     gone = sorted(set(years) - set(columns))
     require(not gone, f'OGHIST has no column for {gone}')
@@ -137,6 +143,7 @@ def income_groups(sheet, countries, years):
     twice = sorted(set(rows.index[rows.index.duplicated()]))
     require(not twice, f'OGHIST has more than one row for {twice}')
 
+    # From here on the columns are named by year.
     codes = rows[[columns[year] for year in years]].set_axis(years, axis=1).replace(NO_LABEL, np.nan)
     unknown = sorted(set(codes.stack().dropna().astype(str)) - set(INCOME_GROUPS))
     require(not unknown, f'OGHIST has unknown income labels: {unknown}')
@@ -151,6 +158,7 @@ def income_groups(sheet, countries, years):
 
 
 def clean(ids_path, oghist_path):
+    """The whole cleaning step: one row per country and year."""
     debt = clean_debt(pd.read_csv(ids_path, dtype=dict.fromkeys(TEXT, str)))
     sheet = oghist_sheets(Path(oghist_path).read_bytes())[OGHIST_SHEET]
     # The debt file gives today's income group for every year. Use the group of that year instead.

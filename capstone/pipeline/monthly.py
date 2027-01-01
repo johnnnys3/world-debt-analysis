@@ -26,6 +26,7 @@ INPUTS = [name for name in rebuild.OUTPUTS if name not in OUTPUTS]
 
 
 def download(staging):
+    """Save the latest monthly signs in staging, so that a failed build can run again without a new download."""
     staging = Path(staging)
     staging.mkdir(parents=True, exist_ok=True)
     # Latest reserves and inflation for every country in the World Bank monthly data.
@@ -34,6 +35,7 @@ def download(staging):
 
 
 def build(home, staging, today=None):
+    """Check the download, rescore in staging and check the result. `today`: a month, which only the tests set."""
     home, staging = Path(home), Path(staging)
     (staging / 'CHECKED').unlink(missing_ok=True)   # an earlier build's approval does not count
     # Read the download back. CSV stores months as text ('2026-07'), so turn them into real months again.
@@ -57,6 +59,7 @@ def build(home, staging, today=None):
 
 
 def publish(home, staging):
+    """Put the checked files live, unless the yearly data changed since they were built."""
     staging = Path(staging)
     checks.require((staging / 'CHECKED').exists(), f'{staging} has not passed the checks, or was already published')
     checks.require(all((staging / n).read_bytes() == (Path(home) / n).read_bytes() for n in INPUTS),
