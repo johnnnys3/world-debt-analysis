@@ -1,6 +1,8 @@
 # World Debt Analysis
 
-An analysis of the external debt of 120 developing countries (2000–2025) using World Bank data, plus a machine-learning early-warning model that flags which countries are likely to **start falling behind on their debt payments** in the next one to two years. Results are shown in a Power BI dashboard and a Streamlit app.
+An analysis of the external debt of 120 developing countries (2000–2025) using World Bank data, plus a machine-learning early-warning model that flags which countries are likely to **start falling behind on their debt payments** in the next one to two years. Results are shown in a Power BI dashboard and a Streamlit app, and an Airflow pipeline keeps the data current.
+
+![Dashboard page: why countries fall behind](docs/images/dashboard-why-countries-fall-behind.png)
 
 ## What's inside
 
@@ -9,7 +11,7 @@ An analysis of the external debt of 120 developing countries (2000–2025) using
 | [`notebooks/Cleaning.ipynb`](capstone/notebooks/Cleaning.ipynb) | Cleans the raw World Bank debt data and adds historical income groups |
 | [`notebooks/Main.ipynb`](capstone/notebooks/Main.ipynb) | What happened and why: debt forgiveness, who owes what, regions, missed payments, export burden, a Ghana case study, what moves together and major shocks |
 | [`notebooks/Prediction.ipynb`](capstone/notebooks/Prediction.ipynb) | Predicts missed payments 1 and 2 years ahead, adds low-savings and high-payments warnings, and builds the 2026–2027 watchlist |
-| [`app.py`](capstone/app.py) | Streamlit app: watchlist and country lookup |
+| [`app.py`](capstone/app.py) | Streamlit app: watchlist, country lookup with what-if sliders and debt news, a quick check from 6 numbers, and the model's accuracy |
 | [`export_powerbi.py`](capstone/export_powerbi.py) | Builds `datasets/powerbi_data.xlsx`, the data behind the Power BI dashboard |
 | [`build_world_debt_report.py`](capstone/build_world_debt_report.py) | Writes the 6 dashboard pages into a Power BI project |
 | [`update_monthly.py`](capstone/update_monthly.py) | Pulls fresh World Bank data, rescores countries and rebuilds the Power BI data |
@@ -18,14 +20,29 @@ An analysis of the external debt of 120 developing countries (2000–2025) using
 | [`pipeline/cleaning.py`](capstone/pipeline/cleaning.py) | Cleans the raw debt data with the method of `Cleaning.ipynb`, and stops if the data is broken |
 | [`pipeline/retraining.py`](capstone/pipeline/retraining.py) | Refits the published models and rebuilds the watchlist with the method of `Prediction.ipynb`, and stops if the result is not good enough |
 | [`pipeline/rebuild.py`](capstone/pipeline/rebuild.py) | Cleans and retrains from the newest snapshots, checks the result, publishes a revision and holds a new data year |
+| [`pipeline/checks.py`](capstone/pipeline/checks.py) and [`settings.py`](capstone/pipeline/settings.py) | The data checks that stop a run, and their limits |
+| [`pipeline/publish.py`](capstone/pipeline/publish.py) | Swaps the checked files into the live folders, one publish at a time |
 | [`debt_pipeline.py`](dags/debt_pipeline.py) | Airflow schedule for the pipeline |
 | [`POWERBI.md`](capstone/POWERBI.md) | Step-by-step guide to the Power BI dashboard |
+| [`tests/`](tests) | Tests for the pipeline, the app and the Airflow schedule |
+| [`SPEC.md`](SPEC.md), [`CONTEXT.md`](CONTEXT.md), [`PROGRESS.md`](PROGRESS.md) | What the pipeline must do, what the terms mean, and where the work stands |
+| [`ids-columns.md`](docs/ids-columns.md) | The World Bank series behind each column of the debt data |
 
 ## The dashboard
 
 Six pages: **What happened**, **Who owes what**, **Why countries fall behind**, **Ghana**, **What's coming** and **What to do**. Each has a one-line takeaway, a row of headline numbers and the charts behind it.
 
+![Dashboard page: what happened to debt, 2000–2025](docs/images/dashboard-what-happened.png)
+
 To open it: in Power BI Desktop (Windows), open `capstone/WORLD_DEBT_ANALYSIS_BUILT/WORLD DEBT ANALYSIS.pbip`, then **Home → Refresh**, then **save (Ctrl+S)** so the refreshed data is kept for next time. The data path points to `capstone/datasets/powerbi_data.xlsx`; change it in **Transform data → Data source settings** if your folder is elsewhere. See [`POWERBI.md`](capstone/POWERBI.md).
+
+To build the pages again from `Archive.zip`:
+
+```bash
+python capstone/build_world_debt_report.py capstone/Archive.zip
+```
+
+**This deletes the output folder (`WORLD_DEBT_ANALYSIS_BUILT`) and writes it again, so any change you made in Power BI Desktop is lost.** It also replaces the `.zip` with the same name next to it. Commit your changes first, or use `--output` with the name of a folder that does not exist yet: an existing one is deleted too, with everything in it.
 
 **Texts to update:** after a refresh, the charts and cards show the January 2027 data, but some written texts in the report still have the old figures (10 warned countries and 44%; now 8 and 45%). [`PROGRESS.md`](PROGRESS.md) lists them all.
 
@@ -53,21 +70,36 @@ To open it: in Power BI Desktop (Windows), open `capstone/WORLD_DEBT_ANALYSIS_BU
 
 ## Run it
 
+Install once, from the project folder:
+
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-jupyter notebook capstone/notebooks/
 ```
+
+Open the Streamlit app:
 
 ```bash
 streamlit run capstone/app.py
 ```
 
+Refresh the monthly figures by hand (this changes the live files without the pipeline's checks):
+
 ```bash
 python capstone/update_monthly.py
 ```
 
+Open the notebooks:
+
+```bash
+jupyter notebook capstone/notebooks/
+```
+
+The notebooks show the original analysis. Their saved results and texts are from before the January 2027 data, so some numbers differ from the ones above. **Running `Cleaning.ipynb` or `Prediction.ipynb` overwrites the live files** in `datasets/`, and `Prediction.ipynb` also those in `models/`.
+
 ## Monthly pipeline (Airflow)
+
+![The six steps of the pipeline in Airflow](docs/images/airflow-pipeline-graph.png)
 
 On the 5th of each month at 09:00 UTC, Airflow first downloads the yearly sources and, if they changed, does the [yearly rebuild](#yearly-rebuild). Then it downloads the latest reserves and inflation figures, rescores every country and rebuilds `watchlist_latest.csv` and `powerbi_data.xlsx`. Everything is built in `capstone/staging/` first. If a check fails, the run stops there, that step changes no live files and you get a macOS notification. So a failed yearly check also stops that month's refresh.
 
@@ -92,6 +124,7 @@ Then start Airflow and switch on `debt_pipeline` in its web page.
 **Good to know**
 
 - Runs happen only while Airflow is on. After a gap, the latest missed run starts when Airflow is back.
+- The Mac must be awake and online. A failed download is tried 3 more times, 10 minutes apart, and then the run fails.
 - After a run, open Power BI and choose **Refresh**, then save.
 - The pipeline does not commit the refreshed files to git.
 - The limits for the checks are in [`settings.py`](capstone/pipeline/settings.py).
@@ -165,7 +198,7 @@ The column names (`Risk 2026`, `Risk by 2027`) do not change when a new data yea
 
 ```bash
 cd capstone
-python -m pipeline.rebuild build --staging staging/yearly     # does nothing if no snapshot changed
+python -m pipeline.rebuild build --staging staging/yearly     # only notes it if no snapshot changed
 python -m pipeline.rebuild publish --staging staging/yearly   # changes the live files
 ```
 
