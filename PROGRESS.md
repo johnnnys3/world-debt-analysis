@@ -20,7 +20,7 @@ Unchecked: a run started by the scheduler, a Power BI refresh, and `-m live` sin
 2. The user refreshes the report in Power BI Desktop and saves it. The report still has uncommitted changes of the user; the new texts are in those files too.
 3. With the user's yes, switch on the DAG. The next scheduled run is 5 January 2027, 09:00 UTC.
 
-After each rebuild, check every number in the written texts and update the ones that changed: warnings, past hit rates, behind rates and debt figures, such as the 49 countries above 15% of exports. They are in three places: the report, `capstone/build_world_debt_report.py` and `capstone/POWERBI.md`.
+After every published run, monthly or yearly, check the written texts: every number (warnings, past hit rates, behind rates, and debt figures such as the 49 countries above 15% of exports) and every country that is named. Update what changed. They are in three places: the report, `capstone/build_world_debt_report.py` and `capstone/POWERBI.md`.
 
 Before a new data year is approved: `export_powerbi.py` and the report have 2025, 2026 and 2027 written in. They must be updated first.
 
