@@ -15,7 +15,7 @@ import pandas as pd
 import update_monthly
 
 from . import checks, rebuild
-from .publish import publish_files
+from .publish import publish_files, publish_lock
 
 # The capstone/ folder, which holds the live datasets/ and models/.
 HOME = Path(__file__).parent.parent
@@ -58,10 +58,11 @@ def build(home, staging, today=None):
 
 def publish(home, staging):
     staging = Path(staging)
-    checks.require((staging / 'CHECKED').exists(), f'{staging} has not passed the checks, or was already published')
-    checks.require(all((staging / n).read_bytes() == (Path(home) / n).read_bytes() for n in INPUTS),
-                   f'The yearly data changed after {staging} was built: build again')
-    publish_files(staging, home, OUTPUTS)
+    with publish_lock(home):   # so no yearly publish can come between the comparison and the swap
+        checks.require((staging / 'CHECKED').exists(), f'{staging} has not passed the checks, or was already published')
+        checks.require(all((staging / n).read_bytes() == (Path(home) / n).read_bytes() for n in INPUTS),
+                       f'The yearly data changed after {staging} was built: build again')
+        publish_files(staging, home, OUTPUTS)
     shutil.rmtree(staging, ignore_errors=True)   # the data is live: a cleanup problem is not a failed publish
 
 

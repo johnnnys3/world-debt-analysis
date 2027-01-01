@@ -20,7 +20,7 @@ import update_monthly
 
 from . import checks, yearly
 from .cleaning import clean
-from .publish import publish_files
+from .publish import publish_files, publish_lock
 from .retraining import retrain
 
 HOME = Path(__file__).parent.parent
@@ -105,19 +105,20 @@ def approved_year(home):
 def publish(home, staging):
     """Returns 'unchanged', 'held' or 'published'."""
     home, staging = Path(home), Path(staging)
-    record = staging / 'rebuild.json'
-    checks.require(record.exists(), f'{staging} has not passed the checks, or was already published')
-    built = json.loads(record.read_text())
-    if not built['changed']:
-        shutil.rmtree(staging, ignore_errors=True)
-        return 'unchanged'
-    used = yearly.latest(home)
-    checks.require(built['used'] == names(used), f'There are newer snapshots than the ones in {staging}: build again')
-    year = built['data_year']
-    if year > live_year(home) and year != approved_year(home):
-        return 'held'
-    publish_files(staging, home, OUTPUTS)
-    yearly.mark_rebuilt(home, used)
+    with publish_lock(home):   # the monthly publish takes the same lock
+        record = staging / 'rebuild.json'
+        checks.require(record.exists(), f'{staging} has not passed the checks, or was already published')
+        built = json.loads(record.read_text())
+        if not built['changed']:
+            shutil.rmtree(staging, ignore_errors=True)
+            return 'unchanged'
+        used = yearly.latest(home)
+        checks.require(built['used'] == names(used), f'There are newer snapshots than the ones in {staging}: build again')
+        year = built['data_year']
+        if year > live_year(home) and year != approved_year(home):
+            return 'held'
+        publish_files(staging, home, OUTPUTS)
+        yearly.mark_rebuilt(home, used)
     shutil.rmtree(staging, ignore_errors=True)   # the data is live: a cleanup problem is not a failed publish
     return 'published'
 

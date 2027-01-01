@@ -5,6 +5,8 @@ capstone/snapshots/: the World Bank has revised that data. Training is slow, so 
 """
 import io
 import shutil
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import joblib
@@ -13,7 +15,7 @@ import openpyxl
 import pandas as pd
 import pytest
 
-from pipeline import checks, publish, rebuild, retraining, yearly
+from pipeline import checks, monthly, publish, rebuild, retraining, yearly
 
 CAPSTONE = Path(__file__).parent.parent / 'capstone'
 IDS, EXTRA = 'datasets/Developing_Countries_WB_Debt_2000_2026.csv', 'datasets/world_bank_extra.csv'
@@ -380,3 +382,53 @@ def test_a_held_year_ends_the_command_with_99(home, staging, ids, extra, no_trai
         rebuild.main(['publish', '--staging', str(staging)])
     assert stop.value.code == 99
     assert 'approve 2026' in capsys.readouterr().out   # the log says what to do
+
+
+# --- a monthly and a yearly publish at the same time ---
+
+@pytest.fixture
+def both_ready(home, tmp_path, ids, no_training):
+    """A checked monthly refresh and a checked revision, both built from the same live files."""
+    refresh, revision = tmp_path / 'refresh', tmp_path / 'revision'
+    for folder in ('datasets', 'models'):
+        shutil.copytree(home / folder, refresh / folder)
+    (refresh / 'CHECKED').touch()
+    snapshot(home, 2, ids=ghana_revised(ids))
+    rebuild.build(home, revision)
+    return {monthly: refresh, rebuild: revision}
+
+
+def overlap(home, monkeypatch, staged, first, second):
+    """Stop `first` just before its swap, start `second` and check that it waits. Returns the result of `second`."""
+    swapping, go_on = threading.Event(), threading.Event()
+
+    def slow_swap(*args):
+        swapping.set()
+        assert go_on.wait(30)
+        publish.publish_files(*args)
+
+    monkeypatch.setattr(first, 'publish_files', slow_swap)
+    with ThreadPoolExecutor() as pool:
+        one = pool.submit(first.publish, home, staged[first])
+        try:
+            assert swapping.wait(30)
+            two = pool.submit(second.publish, home, staged[second])
+            with pytest.raises(TimeoutError):   # still waiting for the first one
+                two.result(timeout=1)
+        finally:
+            go_on.set()
+        one.result()
+    return two
+
+
+def test_a_monthly_publish_waits_for_the_yearly_one_and_then_stops(home, monkeypatch, both_ready):
+    late = overlap(home, monkeypatch, both_ready, first=rebuild, second=monthly)
+    with pytest.raises(checks.CheckFailed, match='yearly data changed'):
+        late.result()
+
+
+def test_a_yearly_publish_waits_until_the_monthly_one_has_swapped(home, monkeypatch, both_ready):
+    expected = {name: (both_ready[rebuild] / name).read_bytes() for name in PUBLISHED}
+    late = overlap(home, monkeypatch, both_ready, first=monthly, second=rebuild)
+    assert late.result() == 'published'
+    assert {name: (home / name).read_bytes() for name in PUBLISHED} == expected   # one matching set
