@@ -107,10 +107,12 @@ def get_rows(url, rows_in):
 
 
 def ids_reply(reply):
+    """For get_rows: how the debt database packs a page."""
     return reply, reply['source']['data']
 
 
 def plain_reply(reply):
+    """For get_rows: how the other World Bank addresses pack a page, as [page details, rows]."""
     return reply[0], reply[1]
 
 
@@ -129,17 +131,21 @@ def to_table(columns, countries, index_names):
 def fetch_ids(countries):
     """The debt file: one row per country and year, from 2000 to the year after the data year."""
     def series(code):
+        """One series as {(country, year): value}."""
         rows = get_rows(f'{API}/sources/6/country/all/series/{code}/counterpart-area/WLD/time/all/data'
                         '?format=json&per_page=20000', ids_reply)
         values = {}
         for row in rows:
+            # Each row lists what it is about, such as Country = GHA and Time = YR2025.
             key = {v['concept']: v['id'] for v in row['variable']}
             values[key['Country'], int(key['Time'].removeprefix('YR'))] = row['value']
         return values
 
+    # Names, regions and groups come from a separate list of countries.
     info = {c['id']: c for c in get_rows(f'{API}/country?format=json&per_page=400', plain_reply)}
     gone = set(countries) - set(info)
     require(not gone, f'Countries missing from the World Bank list: {sorted(gone)}')
+    # Five series at a time, because 40 one after another is slow.
     with ThreadPoolExecutor(5) as pool:
         columns = dict(zip(IDS_SERIES, pool.map(series, IDS_SERIES.values())))
     table = to_table(columns, countries, ['ISO_Code', 'Year']).reset_index()
@@ -187,6 +193,7 @@ def latest(home):
 
 
 def same_content(source, old, new):
+    """Is the data the same? Workbooks are compared by their cells, because saving one again changes its bytes."""
     if source != 'oghist':
         return old == new   # our own CSV: always the same order and format
     before, after = oghist_sheets(old), oghist_sheets(new)
@@ -240,6 +247,7 @@ def changed(home):
     rebuilt = json.loads(record.read_text()) if record.exists() else {}
 
     def is_new(source, path):
+        """Does this snapshot hold other data than the one used in the last rebuild?"""
         used = path.with_name(rebuilt[source]) if source in rebuilt else None
         if used is None or not used.exists():
             return True

@@ -38,8 +38,10 @@ FEATURES = {   # the 21 warning signs, in plain words
     'budget_balance_pct_gdp': 'Budget balance (% of GDP)',
 }
 
+# Debt column -> lender name on the dashboards. Only government debt is recorded by lender.
 LENDERS = {'bond_debt_usd': 'Bonds (investors)', 'multilateral_debt_usd': 'World Bank & other development lenders',
            'bilateral_debt_usd': 'Other governments', 'commercial_bank_debt_usd': 'Banks', 'imf_loans_usd': 'IMF'}
+# Crisis years, which get their own colour in the yearly charts.
 SHOCKS = {2008: '2008–09 financial crisis', 2009: '2008–09 financial crisis',
           2014: '2014–15 commodity crash', 2015: '2014–15 commodity crash', 2020: 'COVID'}
 
@@ -53,8 +55,11 @@ def add_lookups(watch, home=HERE):
         watch.loc[watch[sign].isna(), column] = np.nan
     rates = pd.read_csv(home / 'datasets/behind_rates.csv').set_index(['band', 'trend'])
     is_behind = watch['Overdue now (%)'] >= 5
+    # right=False: exactly 5% is in '5–10%', and exactly 10% is in '10–20%'. Must match the bands in behind_rates.csv.
     band = pd.cut(watch['Overdue now (%)'], [5, 10, 20, np.inf], right=False, labels=['5–10%', '10–20%', '20%+']).astype(str)
     trend = (watch['unpaid_change_1y'] >= 1).map({True: 'Rose 1+ point', False: 'Flat or falling'})
+    # One looked-up row per country, in the order of the watchlist. Its index is (band, trend), so copy by position
+    # (.values), and leave the rates blank for countries that are not behind.
     looked_up = rates.reindex(list(zip(band, trend)))
     watch['Still behind by 2027 (%)'] = looked_up['Still behind 2 yrs later (%)'].where(is_behind.values).values
     watch['Gets worse by 2027 (%)'] = looked_up['Got worse (%)'].where(is_behind.values).values
@@ -75,18 +80,21 @@ def load_history(home=HERE):
     debt['unpaid_usd'] = debt['unpaid_principal_usd'] + debt['unpaid_interest_usd']
     debt['unpaid_pct_of_debt'] = debt['unpaid_usd'] / debt['total_external_debt_usd'] * 100
     by = debt.groupby('country')
+    # Last year's and next year's overdue share of the same country.
     before, after = by['unpaid_pct_of_debt'].shift(1), by['unpaid_pct_of_debt'].shift(-1)
     # Main.ipynb Part 6: under 5% last year, up 2+ points, still up next year, and the dollars rose too
     debt['started_missing'] = ((before < 5) & (debt['unpaid_pct_of_debt'] - before >= 2)
                                & (after - before >= 2) & (debt['unpaid_usd'] > by['unpaid_usd'].shift(1)))
     debt['gni_growth'] = by['gni_usd'].pct_change() * 100
     debt['interest_growth'] = by['interest_payments_usd'].pct_change() * 100
+    # Growth from zero gives infinity: treat it as missing.
     debt[['gni_growth', 'interest_growth']] = debt[['gni_growth', 'interest_growth']].replace([np.inf, -np.inf], np.nan)
     debt['bond_share'] = debt['bond_debt_usd'] / debt['total_external_debt_usd'] * 100
     return debt
 
 
 def history_table(debt):
+    """One row per country and year, with amounts in $ billion and names a reader understands."""
     bn = 1e9
     return pd.DataFrame({
         'country_code': debt['country_code'], 'Country': debt['country'], 'Year': debt['year'],
@@ -125,6 +133,7 @@ def history_table(debt):
 def lenders_table(debt):
     """Who governments owe, long format: one row per country, year and lender."""
     owed = debt[['country_code', 'year'] + list(LENDERS)].rename(columns=LENDERS)
+    # What the five lenders do not explain. Rounding can make it slightly negative, so stop at zero.
     owed['Other'] = (debt['public_debt_usd'] - debt[list(LENDERS)].sum(axis=1)).clip(lower=0)
     long = owed.melt(['country_code', 'year'], var_name='Lender', value_name='Owed ($bn)')
     long['Owed ($bn)'] /= 1e9
@@ -159,6 +168,7 @@ def before_table(debt):
              'debt_pct_of_gni': 'Debt (% of GNI)', 'bond_share': 'Bond debt (% of debt)',
              'short_term_debt_pct': 'Debt due within a year (%)', 'gni_growth': 'Economy growth (%)', 'inflation_pct': 'Inflation (%)'}
     normal = (debt['unpaid_pct_of_debt'] < 5) & ~debt['started_missing']
+    # Each country's signs one year earlier, on the row of the year itself.
     last_year = debt.groupby('country')[list(signs)].shift(1)
     rows = [{'Sign': name, 'Group': group, 'Typical value': value}
             for col, name in signs.items()
@@ -184,6 +194,7 @@ def charts_table(debt):
     rows = []
 
     def add(chart, values, year=None, part=''):
+        """Add one row per label. `values`: label -> value (dict or Series). `part`: the colour group in stacked charts."""
         for label, value in values.items():
             rows.append({'Chart': chart, 'Year': year, 'Label': label, 'Part': part, 'Value': value})
 
@@ -196,6 +207,7 @@ def charts_table(debt):
     period = debt[debt['year'].between(2002, 2008)]
     forgiven = -period.groupby('country')['debt_forgiven_usd'].sum() / 1e9
     add('Top 5 debt forgiven 2002–08', forgiven.nlargest(5))
+    # Did debt fall more where more was forgiven? One row per country, one column per year.
     ratio = debt.pivot_table(index='country', columns='year', values='debt_pct_of_gni')
     compare = pd.DataFrame({'forgiven': forgiven, 'change': ratio[2008] - ratio[2002]}).dropna()
     big = compare['forgiven'] > 1
@@ -209,10 +221,12 @@ def charts_table(debt):
                                     'Long-term': sums['long_term_debt_usd'] / 1e9})
     add('Who borrowed it? 2016–25', {'Government (public)': sums['public_debt_usd'] / 1e9,
                                      'Companies (private)': sums['private_debt_usd'] / 1e9})
+    # Who governments owe, over the whole decade.
     owed = sums[list(LENDERS)].rename(LENDERS) / 1e9
     owed['Other'] = sums['public_debt_usd'] / 1e9 - owed.sum()
     add('Who governments owe 2016–25', owed)
 
+    # Ranked by the average of the yearly percentages, so every year counts the same.
     pct = decade.assign(public_pct=decade['public_debt_usd'] / decade['gni_usd'] * 100,
                         private_pct=decade['private_debt_usd'] / decade['gni_usd'] * 100)
     by_country = pct.groupby('country')
@@ -224,6 +238,7 @@ def charts_table(debt):
     add('Top 10: who borrowed', split['public_pct'], part='Government (public)')
     add('Top 10: who borrowed', split['private_pct'], part='Companies (private)')
     top_owed = decade[decade['country'].isin(top10.index)].groupby('country')[list(LENDERS) + ['public_debt_usd']].sum()
+    # Each lender's share of government debt, so the bars of one country add up to 100%.
     mix = top_owed[list(LENDERS)].div(top_owed['public_debt_usd'], axis=0) * 100
     mix['Other'] = (100 - mix.sum(axis=1)).clip(lower=0)
     for col in mix.columns:
@@ -258,6 +273,7 @@ def charts_table(debt):
     add('Top 10 missing payments: overdue 2025', top_missing)
 
     # Step 4, one bar per country: savings the year before it started missing payments (first time, 2016-2024)
+    # The rows are sorted by year, so first() gives each country's earliest case. It skips blanks, per column.
     saved = debt.groupby('country')['reserves_pct_of_debt'].shift(1)
     first = debt[debt['started_missing'] & debt['year'].between(2016, 2024)].assign(saved=saved).groupby('country').first()
     first = first.dropna(subset=['saved'])
@@ -319,6 +335,7 @@ def charts_table(debt):
 
 
 def countries_table(debt, home=HERE):
+    """One row per country: the newest watchlist, warning flags, and averages over 2016–2025."""
     latest = home / 'datasets/watchlist_latest.csv'   # written by update_monthly.py
     watch = add_lookups(pd.read_csv(latest if latest.exists() else home / 'datasets/watchlist_2026.csv'), home)
     watch['Missed-payment warning'] = (watch['Level (by 2027)'] == 'High (warning)').astype(int)
@@ -345,6 +362,7 @@ def countries_table(debt, home=HERE):
 
 
 def accuracy_table(home=HERE):
+    """How good each warning was on years the model had not seen. The cash warnings have one test period, not five."""
     backtest = pd.read_csv(home / 'datasets/model_backtest.csv').assign(Warning='Missed payments (by 2027)')
     side = joblib.load(home / 'models/side_warnings.joblib')
     side_rows = pd.DataFrame([{'Warning': s['name'], 'Predict years': '2016–2024 (test)', 'AUC': round(s['auc'], 2),
@@ -355,7 +373,9 @@ def accuracy_table(home=HERE):
 
 
 def main(home=HERE):
+    """Write the workbook. `home`: the folder with datasets/ and models/ (the monthly refresh passes its staging copy)."""
     debt = load_history(home)
+    # Sheet names are part of the Power BI model: renaming one breaks the refresh there.
     sheets = {
         'Countries': countries_table(debt, home),
         'History': history_table(debt),

@@ -21,22 +21,26 @@ def model_version():
 
 @st.cache_resource(max_entries=1)
 def load_models(version):
+    """The 1-year and 2-year models. `version` is only the cache key: a new one makes Streamlit load the files again."""
     return (joblib.load(HERE / 'models/missed_payments_1_year.joblib'),
             joblib.load(HERE / 'models/missed_payments_2_years.joblib'))
 
 
 @st.cache_resource(max_entries=1)
 def load_quick(version):
+    """The model for the Quick check tab, which needs 6 numbers instead of 21."""
     return joblib.load(HERE / 'models/missed_payments_quick.joblib')   # {'model', 'features', 'cutoff'}
 
 
 @st.cache_resource(max_entries=1)
 def load_side(version):
+    """The two cash warnings: reserves running low, and debt payments taking too much of exports."""
     return joblib.load(HERE / 'models/side_warnings.joblib')   # {column: {'model', 'features', 'name', 'auc', 'auc_new'}}
 
 
 @st.cache_data(ttl=3600)   # picks up a new monthly refresh within the hour
 def load_data(version):
+    """The watchlist (one row per country) and the backtest (one row per test period)."""
     latest = HERE / 'datasets/watchlist_latest.csv'   # written by update_monthly.py
     watch = pd.read_csv(latest if latest.exists() else HERE / 'datasets/watchlist_2026.csv').set_index('country')
     return watch, pd.read_csv(HERE / 'datasets/model_backtest.csv')
@@ -55,12 +59,14 @@ def debt_news(country):
         feed = urllib.request.urlopen(f'https://news.google.com/rss/search?q={q}&hl=en-US&gl=US&ceid=US:en', timeout=15).read()
     except OSError:
         return None
+    # Newest first, at most 8 headlines.
     items = sorted(((pd.to_datetime(i.findtext('pubDate')), i.findtext('title'), i.findtext('link'))
                     for i in ET.fromstring(feed).iter('item')), reverse=True)[:8]
     return [{'date': d.strftime('%d %b'), 'title': t, 'link': l} for d, t, l in items]
 
 
 def level(risk):
+    """The level of a score from 0 to 1. Medium starts at half the cut-off, as in the monthly refresh."""
     return 'High (warning)' if risk >= CUTOFF else 'Medium' if risk >= CUTOFF / 2 else 'Low'
 
 
@@ -69,6 +75,7 @@ def start_value(value, fallback, top):
     return float(min(fallback if pd.isna(value) else value, top))
 
 
+# Streamlit runs everything below again on each click. The slow loading above is cached.
 st.set_page_config(page_title='Debt Default Early Warning', page_icon='📉', layout='wide')
 version = model_version()
 model_1y, model_2y = load_models(version)
@@ -79,6 +86,8 @@ BASE_RATE = getattr(model_2y, 'base_rate', 8.5)
 side = load_side(version)
 watch, backtest = load_data(version)
 watch = add_lookups(watch)   # shared with Power BI export: side-score blanks + already-behind rates
+# How often each level came true in the past. Models saved by Prediction.ipynb do not carry it, so then read it
+# from the watchlist, which only has the levels in use.
 hit_rate = getattr(model_2y, 'past_hit_rates', watch.groupby('Level (by 2027)')['Past hit rate (%)'].first())
 
 st.title('Debt Default Early Warning')
@@ -110,6 +119,7 @@ with tab_watch:
         col.metric(s['name'], f'{len(flagged)} countries')
         col.dataframe(flagged[[column]].sort_values(column, ascending=False), height=300, column_config={
             column: st.column_config.ProgressColumn('Risk', min_value=0, max_value=100, format='%.0f')})
+    # Countries with the missed-payment warning and at least one cash warning.
     both = watch[(watch['Level (by 2027)'] == 'High (warning)')
                  & (watch[list(side)] >= SIDE_CUTOFF).any(axis=1)].index
     if len(both):
@@ -135,10 +145,12 @@ with tab_watch:
 with tab_country:
     country = st.selectbox('Country', sorted(watch.index), index=sorted(watch.index).index('Ghana'))
     row = watch.loc[country]
+    # One row with the 21 signs, in the shape the models expect.
     base = row[list(FEATURES)].to_frame().T.astype(float)
     scored = pd.notna(row['Risk 2026'])
 
     st.caption(f"Data as of {row.get('Data as of', '2025 (yearly)')}")
+    # Already behind: there is no score, so show what happened to similar countries before.
     if not scored and pd.notna(row['Still behind by 2027 (%)']):
         st.info(f"Already behind: {row['Overdue now (%)']:.1f}% of debt overdue ({row['Situation']}).")
         b1, b2 = st.columns(2)
@@ -148,6 +160,8 @@ with tab_country:
 
     if scored:
         s1, s2 = st.columns(2)
+        # What if? The sliders change a copy of the country's row, and both models score that copy.
+        # The signs without a slider keep the country's own values.
         what_if = base.copy()
         what_if['unpaid_pct_of_debt'] = s1.slider(FEATURES['unpaid_pct_of_debt'], 0.0, 5.0, start_value(row['unpaid_pct_of_debt'], 0, 5), 0.1)
         what_if['unpaid_change_1y'] = s1.slider(FEATURES['unpaid_change_1y'], -5.0, 5.0, max(start_value(row['unpaid_change_1y'], 0, 5), -5.0), 0.1)
@@ -158,11 +172,13 @@ with tab_country:
         r1 = model_1y.predict_proba(what_if)[0, 1] * 100
         r2 = model_2y.predict_proba(what_if)[0, 1] * 100
         m1, m2, m3 = st.columns(3)
+        # The small number is the change from the country's score in the watchlist.
         m1.metric('Risk 2026', f'{r1:.0f}', f'{r1 - row["Risk 2026"]:+.0f}', delta_color='inverse')
         m2.metric('Risk by 2027', f'{r2:.0f}', f'{r2 - row["Risk by 2027"]:+.0f}', delta_color='inverse')
         m3.metric('Level', level(r2 / 100))
 
     for col, (column, s) in zip(st.columns(len(side)), side.items()):
+        # From the watchlist, so the sliders do not change these.
         r = watch.loc[country, column]
         if pd.isna(r):
             col.metric(f"{s['name']}, 2026", 'No data')
@@ -193,6 +209,7 @@ with tab_country:
 # ---------- Tab 3: quick check from 6 numbers ----------
 with tab_quick:
     quick = load_quick(version)
+    # The middle country, used as the starting value of three of the inputs.
     typical = watch[quick['features']].median()
     q1, q2 = st.columns(2)
     overdue_now = q1.number_input('Debt overdue now (%)', 0.0, 100.0, 0.0, 0.1)
@@ -202,13 +219,16 @@ with tab_quick:
     debt_gni = q2.number_input('Debt, % of GNI', 0.0, 500.0, round(float(typical['debt_pct_of_gni']), 1), 1.0)
     interest = q2.number_input('Interest on new loans (%)', 0.0, 30.0, round(float(typical['avg_interest_new_loans_pct']), 1), 0.1)
 
+    # The model only learned from countries under 5% overdue.
     if overdue_now >= 5:
         st.warning('Already behind (5%+ overdue). Not scored.')
     else:
+        # The [quick['features']] at the end puts the columns in the order the model was trained on.
         x = pd.DataFrame([{'unpaid_pct_of_debt': overdue_now, 'unpaid_change_1y': overdue_now - overdue_last,
                            'fell_behind_before': int(before == 'Yes'), 'reserves_pct_of_debt': reserves,
                            'debt_pct_of_gni': debt_gni, 'avg_interest_new_loans_pct': interest}])[quick['features']]
         r = quick['model'].predict_proba(x)[0, 1]
+        # The quick model has its own cut-off.
         cut = quick['cutoff']
         k1, k2 = st.columns(2)
         k1.metric('Risk 2026', f'{r * 100:.0f} / 100')
@@ -216,6 +236,7 @@ with tab_quick:
 
 # ---------- Tab 4: model quality ----------
 with tab_model:
+    # AUC: 1 is always right and 0.5 is a coin toss, so the bars start at 0.5.
     st.metric('Average AUC', f"{backtest['AUC'].mean():.2f}")
     st.dataframe(backtest.set_index('Predict years'), column_config={
         'AUC': st.column_config.ProgressColumn('AUC', min_value=0.5, max_value=1, format='%.2f')})

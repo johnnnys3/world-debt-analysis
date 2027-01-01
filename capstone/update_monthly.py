@@ -20,6 +20,7 @@ import pandas as pd
 import export_powerbi
 
 HERE = Path(__file__).parent
+# World Bank series -> our name: total reserves (millions of $), and inflation compared with a year earlier (%).
 SERIES = {'TOTRESV': 'reserves_musd', 'CPTOTSAXNZGY': 'inflation_yoy'}
 
 
@@ -29,6 +30,7 @@ def fetch(code, start):
     while True:
         url = (f'https://api.worldbank.org/v2/country/all/indicator/{code}?source=15&format=json'
                f'&date={start}:{pd.Timestamp.today():%YM%m}&per_page=10000&page={page}')
+        # The reply is [page details, rows]. When there is nothing to show, the rows are missing or null.
         meta, *data = json.loads(urllib.request.urlopen(url, timeout=180).read())
         rows += [{'country_code': x['countryiso3code'] or x['country']['id'],
                   'month': pd.Period(x['date'].replace('M', '-'), 'M'), 'value': x['value']}
@@ -40,11 +42,13 @@ def fetch(code, start):
 
 def monthly_signs(start):
     """Latest monthly values of 3 warning signs per country, plus the latest month used."""
+    # Per series: one row per month, one column per country.
     s = {name: fetch(code, start).pivot(index='month', columns='country_code', values='value').sort_index()
          for code, name in SERIES.items()}
     out = {}
 
     def note(cc, values, month):
+        """Add values for one country, and keep the newest month seen so far."""
         d = out.setdefault(cc, {})
         d.update(values)
         d['as_of'] = max(d.get('as_of', month), month)   # newest of the signs, shown in the app
@@ -63,6 +67,7 @@ def monthly_signs(start):
 
 
 def start_month():
+    """January three years ago: far enough back to compare the latest month with the same month 2 years earlier."""
     return f'{pd.Timestamp.today().year - 3}M01'
 
 
@@ -83,8 +88,10 @@ def main(home=HERE, new=None):
     latest['Data as of'] = f'{debt.year.max()} (yearly)'
     latest['Monthly signs updated'] = ''
     for cc, row in new.iterrows():
+        # The monthly data also covers countries and groups outside this project.
         if cc not in latest.index:
             continue
+        # The signs that get a monthly value for this country. The others keep their yearly value.
         signs = []
         if pd.notna(row.get('reserves_usd')) and pd.notna(total_debt.get(cc)):
             latest.loc[cc, 'reserves_pct_of_debt'] = row['reserves_usd'] / total_debt[cc] * 100
@@ -100,6 +107,7 @@ def main(home=HERE, new=None):
             latest.loc[cc, 'Monthly signs updated'] = ', '.join(signs)
 
     scored = latest['Risk 2026'].notna()   # countries already 5%+ overdue stay unscored
+    # Column 1 of predict_proba is the score for 'falls behind'.
     latest.loc[scored, 'Risk 2026'] = model_1y.predict_proba(latest.loc[scored, features])[:, 1] * 100
     latest.loc[scored, 'Risk by 2027'] = model_2y.predict_proba(latest.loc[scored, features])[:, 1] * 100
     latest.loc[scored, 'Level (by 2027)'] = (latest.loc[scored, 'Risk by 2027'] / 100).map(

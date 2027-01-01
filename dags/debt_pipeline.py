@@ -21,10 +21,12 @@ YEARLY_STAGING = f'{CAPSTONE}/staging/yearly-{{{{ run_id }}}}'
 
 
 def notify_failure(context):
+    """Airflow calls this when a task has failed and has no retries left."""
     notify(f"{context['task_instance'].task_id} failed. It changed no live data. See the Airflow log.")
 
 
 def notify_held(context):
+    """Airflow calls this when publish_yearly is skipped, which means a new data year is held."""
     notify('A new data year is waiting for your approval. The log of publish_yearly says what to do.')
 
 

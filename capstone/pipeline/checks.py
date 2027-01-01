@@ -54,6 +54,7 @@ def blank_impossible(extra):
     extra, blanked = extra.copy(), []
     for column, (low, high) in settings.POSSIBLE.items():
         bad = extra[column].notna() & ~extra[column].between(low, high)
+        # One line per value for the log, so nothing is dropped in silence.
         blanked += [f'{row.country_code} {row.year} {column}: {value:,.1f}'
                     for row, value in zip(extra[bad].itertuples(), extra.loc[bad, column])]
         extra[column] = extra[column].mask(bad)
@@ -82,6 +83,7 @@ def check_revision(new, old, keys):
         had = old[column].notna().groupby(level=keys[1]).sum()
         blank = list(had.index[(had >= settings.MIN_YEAR_VALUES) & (kept < had * (1 - settings.MAX_YEAR_DROP))])
         require(not blank, f'{column} lost most of its values in {blank}')
+    # Small corrections are normal. Many large ones suggest a changed unit or a mix-up of series.
     for column in old.select_dtypes('number'):
         both = old[column].notna() & new[column].notna()
         moved = ((new[column] - old[column]).abs() > settings.MOVED_BY * old[column].abs())[both].sum()
