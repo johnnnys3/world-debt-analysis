@@ -11,13 +11,13 @@ not real growth of goods and services), so they are left out. Overdue debt, debt
 International Debt Statistics, each December): re-run Prediction.ipynb when that is released.
 """
 import json
-import urllib.request
 from pathlib import Path
 
 import joblib
 import pandas as pd
 
 import export_powerbi
+from pipeline.yearly import get
 
 HERE = Path(__file__).parent
 # World Bank series -> our name: total reserves (millions of $), and inflation compared with a year earlier (%).
@@ -31,7 +31,7 @@ def fetch(code, start):
         url = (f'https://api.worldbank.org/v2/country/all/indicator/{code}?source=15&format=json'
                f'&date={start}:{pd.Timestamp.today():%YM%m}&per_page=10000&page={page}')
         # The reply is [page details, rows]. When there is nothing to show, the rows are missing or null.
-        meta, *data = json.loads(urllib.request.urlopen(url, timeout=180).read())
+        meta, *data = json.loads(get(url))
         rows += [{'country_code': x['countryiso3code'] or x['country']['id'],
                   'month': pd.Period(x['date'].replace('M', '-'), 'M'), 'value': x['value']}
                  for x in (data[0] if data and data[0] else []) if x['value'] is not None]

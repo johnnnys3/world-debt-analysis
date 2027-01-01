@@ -60,7 +60,8 @@ with DAG(
     tags=['world-debt'],
 ) as dag:
     # >> means "then". Only the downloads retry, because network errors often fix themselves.
-    download = {'retries': 3, 'retry_delay': timedelta(minutes=10)}
+    # Every 15 minutes for 12 hours: a laptop with its lid closed can use up a try each time it wakes for a moment.
+    download = {'retries': 48, 'retry_delay': timedelta(minutes=15)}
     # publish_yearly ends with exit code 99 when it holds a new data year. Airflow shows that as skipped, and
     # none_failed lets the monthly refresh go on after it. The other yearly outcomes are a normal success.
     (step('download_yearly', 'yearly', 'download', **download)

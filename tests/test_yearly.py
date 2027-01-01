@@ -6,6 +6,7 @@ import http.client
 import io
 import json
 import re
+import urllib.error
 import zlib
 from pathlib import Path
 
@@ -13,6 +14,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import update_monthly
 from pipeline import checks, yearly
 
 PROJECT = Path(__file__).parent.parent
@@ -190,6 +192,34 @@ def test_a_dropped_connection_is_tried_again(monkeypatch):
     monkeypatch.setattr(yearly.urllib.request, 'urlopen', lambda *args, **kwargs: Reply())
     monkeypatch.setattr(yearly.time, 'sleep', lambda seconds: None)
     assert yearly.get('https://example.org') == b'whole'
+
+
+@pytest.mark.parametrize('download', [
+    lambda: yearly.get('https://example.org'),
+    lambda: update_monthly.fetch('TOTRESV', '2026M01'),
+], ids=['yearly', 'monthly'])
+def test_downloads_wait_for_the_network_after_sleep(monkeypatch, download):
+    """On 1 January 2027 the network came back too late, and three runs of the step failed."""
+    waited = []
+
+    def urlopen(*args, **kwargs):
+        if sum(waited) < 180:   # no network in the first three minutes
+            raise urllib.error.URLError('nodename nor servname provided, or not known')
+        return io.BytesIO(b'[{"pages": 1}, []]')
+
+    monkeypatch.setattr(yearly.urllib.request, 'urlopen', urlopen)
+    monkeypatch.setattr(yearly.time, 'sleep', waited.append)
+    download()
+
+
+def test_a_download_gives_up_in_the_end(monkeypatch):
+    def urlopen(*args, **kwargs):
+        raise urllib.error.URLError('no network')
+
+    monkeypatch.setattr(yearly.urllib.request, 'urlopen', urlopen)
+    monkeypatch.setattr(yearly.time, 'sleep', lambda seconds: None)
+    with pytest.raises(urllib.error.URLError, match='no network'):
+        yearly.get('https://example.org')
 
 
 # --- requirement 3: a snapshot for every change, and only for a change ---
