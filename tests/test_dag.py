@@ -32,10 +32,11 @@ with mock.patch("airflow.timetables.trigger.utcnow", return_value=now):
         restriction=TimeRestriction(earliest=None, latest=None, catchup=dag.catchup))
 # Call the failure alert where osascript is missing, and where it hangs. Neither may raise.
 def alert_survives(error):
-    with mock.patch.object(module.subprocess, "run", side_effect=error):
+    with mock.patch.object(module.subprocess, "run", side_effect=error) as run, \
+         mock.patch.object(module.sys, "platform", "darwin"):   # the pop-up is only tried on a Mac
         try:
             module.notify_failure({"task_instance": mock.Mock(task_id="publish")})
-            return True
+            return run.called
         except Exception:
             return False
 # A failure with a Slack address set: what is sent, and what ends up in the log when Slack cannot be reached.
